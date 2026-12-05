@@ -7,10 +7,14 @@
 name: Lint
 
 on:
-  push: null
-  pull_request: null
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: 
+      - main
 
-permissions: {}
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -45,7 +49,8 @@ jobs:
           # Set your fix mode variables to true
           # FIX_SHELL_SHFMT: true
           # FIX_YAML_PRETTIER: true
-          DEFAULT_BRANCH: main
+          DEFAULT_BRANCH: "main"
+          SUPER_LINTER_SUMMARY_IGNORE_PRETTIER_CONFIG: true
           FIX_JAVASCRIPT_PRETTIER: true
           VALIDATE_JAVASCRIPT_PRETTIER: true
       
@@ -53,12 +58,11 @@ jobs:
         # Run only on:
         # - Pull requests
         # - Not on the default branch
-        if: >
-          github.event_name == 'pull_request' &&
-          github.ref_name != github.event.repository.default_branch
-        uses: stefanzweifel/git-auto-commit-action@v7
+        if: github.event_name == 'pull_request' && github.ref == 'refs/heads/main'
+        uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          branch: ${{ github.event.pull_request.head.ref || github.head_ref || github.ref }}
+          repository: "vash-fiery/userscripts"
+          branch: ${{ github.event.pull_request.head.ref || github.ref == 'refs/heads/main' }}
           commit_message: "chore: fix linting issues"
           commit_user_name: "super-linter"
           commit_user_email: "super-linter@super-linter.dev"
