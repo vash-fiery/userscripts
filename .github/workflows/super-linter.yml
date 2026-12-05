@@ -19,8 +19,8 @@ jobs:
 
     permissions:
       # contents permission to clone the repository
-      contents: read
-      packages: read
+      contents: write
+      packages: write
       # issues and pull-requests permissions to write results as pull
       # request comments. Omit them if you don't need summary comments
       issues: write
@@ -41,5 +41,23 @@ jobs:
       - name: Super-linter
         uses: super-linter/super-linter@v9.0.0 # x-release-please-version
         env:
-          # To report GitHub Actions status checks
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Set your fix mode variables to true
+          FIX_SHELL_SHFMT: true
+          FIX_YAML_PRETTIER: true
+          FIX_JAVASCRIPT_PRETTIER: true
+          VALIDATE_JAVASCRIPT_PRETTIER: true
+      
+      - name: Commit and push linting fixes
+        # Run only on:
+        # - Pull requests
+        # - Not on the default branch
+        if: >
+          github.event_name == 'pull_request' &&
+          github.ref_name != github.event.repository.default_branch
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          branch: ${{ github.event.pull_request.head.ref || github.head_ref || github.ref }}
+          commit_message: "chore: fix linting issues"
+          commit_user_name: super-linter
+          commit_user_email: super-linter@super-linter.dev 
