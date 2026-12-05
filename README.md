@@ -1,3 +1,5 @@
+[![Lint](https://github.com/vash-fiery/userscripts/actions/workflows/super-linter.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/super-linter.yml)
+
 # userscripts
 
 My curated collection of Userscripts for Tampermonkey.
