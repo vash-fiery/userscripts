@@ -6,7 +6,7 @@
 # https://github.com/github/super-linter
 name: Lint
 
-on: # yamllint disable-line rule:truthy
+on:
   push: null
   pull_request: null
 
@@ -45,6 +45,7 @@ jobs:
           # Set your fix mode variables to true
           # FIX_SHELL_SHFMT: true
           # FIX_YAML_PRETTIER: true
+          DEFAULT_BRANCH: main
           FIX_JAVASCRIPT_PRETTIER: true
           VALIDATE_JAVASCRIPT_PRETTIER: true
       
