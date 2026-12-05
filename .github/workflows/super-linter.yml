@@ -16,12 +16,12 @@ permissions:
   contents: write
 
 jobs:
-  lint:
+  build:
     name: Lint
     runs-on: ubuntu-latest
     # Super-linter workflow running in check only mode
     # See https://github.com/super-linter/super-linter#get-started
-  fix-lint-issues:
+
     permissions:
       # To write linting fixes
       contents: write
@@ -30,10 +30,9 @@ jobs:
       pull-requests: write
       # To write Super-linter status checks
       statuses: write
-    runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
