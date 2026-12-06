@@ -9,14 +9,9 @@
 // @icon         https://example.com/favicon.ico
 // @grant        none
 // @run-at       document-idle
-// @homepageURL  https://github.com/vash-fiery/userscripts
-// @supportURL   https://github.com/vash-fiery/userscripts/issues
-// @downloadURL  https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/script-name.user.js
-// @updateURL    https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/script-name.user.js
 // ==/UserScript==
 
-(function () {
-  'use strict';
+// The build wraps this file in an IIFE and inlines any imports, so write
+// plain top-level code here. Shared helpers can live in src/lib/.
 
-  // Script logic goes here.
-})();
+// Script logic goes here.

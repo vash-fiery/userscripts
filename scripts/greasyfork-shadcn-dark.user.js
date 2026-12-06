@@ -1,33 +1,25 @@
 // ==UserScript==
-// @name         Greasy Fork — shadcn/ui Dark
-// @namespace    https://vashfx.org/userscripts
-// @version      1.1.0
-// @description  A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
-// @author       Vash Fiery (VashFX)
-// @match        https://greasyfork.org/*
-// @match        https://www.greasyfork.org/*
-// @icon         https://greasyfork.org/vite/assets/blacklogo96-CxYTSM_T.png
-// @run-at       document-start
-// @grant        none
-// @license      MIT
+// @name        Greasy Fork — shadcn/ui Dark
+// @namespace   https://vashfx.org/userscripts
+// @version     1.1.0
+// @description A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
+// @author      Vash Fiery (VashFX)
+// @match       https://greasyfork.org/*
+// @match       https://www.greasyfork.org/*
+// @icon        https://greasyfork.org/vite/assets/blacklogo96-CxYTSM_T.png
+// @run-at      document-start
+// @grant       none
+// @license     MIT
+// @homepageURL https://github.com/vash-fiery/userscripts
+// @supportURL  https://github.com/vash-fiery/userscripts/issues
+// @downloadURL https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js
+// @updateURL   https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js
 // ==/UserScript==
 
-(function () {
-  'use strict';
-
-  const STORAGE_KEY = 'gf-shadcn-dark:enabled';
-  const STYLE_ID = 'gf-shadcn-dark';
-
-  /*
-   * shadcn/ui ships as React components + Tailwind utilities, which can't be
-   * dropped into a server-rendered page you don't own (and Tailwind's
-   * preflight would wreck the site's existing layout). So this script ports
-   * the parts that make shadcn look like shadcn — its CSS-variable token
-   * system (zinc / dark), the Tailwind scales (spacing, radius, text, ring,
-   * shadow) and its component recipes (Card, Button, Input, Badge, Tabs) —
-   * and maps them onto Greasy Fork's existing markup.
-   */
-  const css = String.raw`
+(() => {
+  var STORAGE_KEY = 'gf-shadcn-dark:enabled';
+  var STYLE_ID = 'gf-shadcn-dark';
+  var css = String.raw`
 /* ---------- shadcn/ui tokens (zinc, .dark) ---------- */
 :root {
   color-scheme: dark;
@@ -727,15 +719,22 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   #gf-shadcn-toggle { right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); width: 2.75rem; height: 2.75rem; opacity: 0.8; }
 }
 `;
-
-  const TOGGLE_OFF_CSS = `
+  var TOGGLE_OFF_CSS = `
 #gf-shadcn-toggle{position:fixed;right:1rem;bottom:1rem;z-index:2147483000;width:2.5rem;height:2.5rem;border-radius:9999px;
 display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;background:#fff;color:#18181b;
 border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}#gf-shadcn-toggle:hover{opacity:1}`;
-
-  const read = () => { try { return localStorage.getItem(STORAGE_KEY) !== '0'; } catch { return true; } };
-  const write = (v) => { try { localStorage.setItem(STORAGE_KEY, v ? '1' : '0'); } catch { /* storage unavailable */ } };
-
+  var read = () => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  };
+  var write = (v) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, v ? '1' : '0');
+    } catch {}
+  };
   function applyStyle(enabled) {
     let el = document.getElementById(STYLE_ID);
     if (!el) {
@@ -745,25 +744,28 @@ border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}#gf-sha
     }
     el.textContent = enabled ? css : TOGGLE_OFF_CSS;
     document.documentElement.classList.toggle('gf-shadcn-dark', enabled);
-    let meta = document.querySelector('meta[name="theme-color"]#gf-shadcn-meta');
+    let meta = document.querySelector(
+      'meta[name="theme-color"]#gf-shadcn-meta',
+    );
     if (enabled && !meta && document.head) {
       meta = document.createElement('meta');
-      meta.name = 'theme-color'; meta.id = 'gf-shadcn-meta'; meta.content = '#09090b';
+      meta.name = 'theme-color';
+      meta.id = 'gf-shadcn-meta';
+      meta.content = '#09090b';
       document.head.appendChild(meta);
     } else if (!enabled && meta) {
       meta.remove();
     }
   }
-
-  // Keep our <style> last in <head> so it wins over the site's stylesheet.
   function keepLast() {
     const el = document.getElementById(STYLE_ID);
-    if (el && document.head && el !== document.head.lastElementChild) document.head.appendChild(el);
+    if (el && document.head && el !== document.head.lastElementChild)
+      document.head.appendChild(el);
   }
-
-  const ICON_MOON = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-  const ICON_SUN = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-
+  var ICON_MOON =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  var ICON_SUN =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   function addToggle() {
     if (document.getElementById('gf-shadcn-toggle')) return;
     const btn = document.createElement('button');
@@ -772,40 +774,47 @@ border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}#gf-sha
     const paint = () => {
       const on = read();
       btn.innerHTML = on ? ICON_SUN : ICON_MOON;
-      btn.title = on ? 'Switch to Greasy Fork default theme' : 'Switch to shadcn dark theme';
+      btn.title = on
+        ? 'Switch to Greasy Fork default theme'
+        : 'Switch to shadcn dark theme';
       btn.setAttribute('aria-label', btn.title);
     };
-    btn.addEventListener('click', () => { const next = !read(); write(next); applyStyle(next); paint(); });
+    btn.addEventListener('click', () => {
+      const next = !read();
+      write(next);
+      applyStyle(next);
+      paint();
+    });
     paint();
     document.body.appendChild(btn);
   }
-
-  // Inject as early as possible to avoid a light flash. At the very start of
-  // document-start there may be no <html> element yet, so wait for one.
   if (document.documentElement) {
     applyStyle(read());
   } else {
     new MutationObserver((_, obs) => {
-      if (document.documentElement) { obs.disconnect(); applyStyle(read()); }
+      if (document.documentElement) {
+        obs.disconnect();
+        applyStyle(read());
+      }
     }).observe(document, { childList: true });
   }
-
-  // Optional webfont (Inter). Falls back to system-ui if it doesn't load.
   function addFont() {
     if (document.getElementById('gf-shadcn-font')) return;
     const link = document.createElement('link');
     link.id = 'gf-shadcn-font';
     link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
     document.head.appendChild(link);
   }
-
-  const onReady = () => {
+  var onReady = () => {
     if (!document.getElementById(STYLE_ID)) applyStyle(read());
-    addFont(); keepLast(); addToggle();
-    // Re-assert order if the site injects styles into <head> later.
+    addFont();
+    keepLast();
+    addToggle();
     new MutationObserver(keepLast).observe(document.head, { childList: true });
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady, { once: true });
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', onReady, { once: true });
   else onReady();
 })();
