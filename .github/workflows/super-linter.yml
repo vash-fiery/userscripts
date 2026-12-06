@@ -43,7 +43,6 @@ jobs:
           # FIX_YAML_PRETTIER: true
           DEFAULT_BRANCH: 'main'
           # SUPER_LINTER_SUMMARY_IGNORE_PRETTIER_CONFIG: true
-          FIX_JAVASCRIPT_PRETTIER: true
           VALIDATE_JAVASCRIPT_PRETTIER: true
           # To reuse the same Super-linter configuration that you use in the
           # lint job without duplicating it, see
