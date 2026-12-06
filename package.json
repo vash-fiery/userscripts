@@ -1,5 +1,25 @@
 {
+  "name": "userscripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Curated collection of userscripts for Tampermonkey.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vash-fiery/userscripts.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "check": "node tools/build.mjs --check",
+    "format": "prettier --write src tools"
+  },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "prettier": "3.10.2"
   }
 }
