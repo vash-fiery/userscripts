@@ -7,13 +7,10 @@
 name: Lint
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
+  push: null
+  pull_request: null
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build:
@@ -32,7 +29,8 @@ jobs:
       statuses: write
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -44,23 +42,24 @@ jobs:
           # Set your fix mode variables to true
           # FIX_SHELL_SHFMT: true
           # FIX_YAML_PRETTIER: true
-          DEFAULT_BRANCH: "main"
+          DEFAULT_BRANCH: main
           SUPER_LINTER_SUMMARY_IGNORE_PRETTIER_CONFIG: true
           FIX_JAVASCRIPT_PRETTIER: true
           VALIDATE_JAVASCRIPT_PRETTIER: true
           # To reuse the same Super-linter configuration that you use in the
           # lint job without duplicating it, see
           # https://github.com/super-linter/super-linter/blob/main/docs/run-linter-locally.md#share-environment-variables-between-environments
+
       - name: Commit and push linting fixes
         # Run only on:
         # - Pull requests
         # - Not on the default branch
         if: >
-          github.event_name == 'pull_request' && github.ref == 'refs/heads/main'
+          github.event_name == 'pull_request' && github.ref != 'refs/heads/main'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          repository: "vash-fiery/userscripts"
+          repository: 'vash-fiery/userscripts'
           branch: ${{ github.event.pull_request.head.ref || github.ref == 'refs/heads/main' }}
-          commit_message: "chore: fix linting issues"
-          commit_user_name: "super-linter"
-          commit_user_email: "super-linter@super-linter.dev"
+          commit_message: 'chore: fix linting issues'
+          commit_user_name: super-linter
+          commit_user_email: super-linter@super-linter.dev
