@@ -1,4 +1,4 @@
-[![Lint](https://github.com/vash-fiery/userscripts/actions/workflows/super-linter.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/super-linter.yml)
+[![Build](https://github.com/vash-fiery/userscripts/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/build.yml)
 
 # userscripts
 
