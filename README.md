@@ -31,6 +31,7 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `tools/build.mjs` | The build: bundles each source with esbuild and writes `scripts/`. |
 | `tools/site.mjs` | Builds the website into `_site/` from the metadata blocks in `scripts/`. |
 | `site/` | The website's templates, CSS, JavaScript and screenshots. |
+| `tools/screenshots.mjs` | Takes the site's screenshots from `site/screenshots.json`. |
 | `tools/highlight.mjs` | The build-time syntax highlighter for the site's source views. |
 
 ## Development
@@ -43,6 +44,7 @@ npm run build    # build every src/*.user.js into scripts/
 npm run watch    # rebuild whenever src/ changes
 npm run check    # fail if scripts/ is out of date (runs in CI)
 npm run site     # build the website into _site/
+npm run screenshots  # retake the site's screenshots
 npm run format   # format src/, tools/ and site/ with Prettier
 ```
 
@@ -69,9 +71,36 @@ npm run site && python3 -m http.server -d _site
 
 ### Screenshots
 
-Put images in `site/screenshots/<script-name>/` (the file name without
-`.user.js`) and they appear on that script's page, in file-name order. The file
-name becomes the caption: `01-settings-menu.png` shows as "Settings menu".
+Images in `site/screenshots/<script-name>/` (the file name without `.user.js`)
+appear on that script's page, in file-name order. The file name becomes the
+caption: `01-settings-menu.png` shows as "Settings menu".
+
+`npm run screenshots` takes them for you. It opens the pages listed in
+`site/screenshots.json` in headless Chromium with the built script running,
+and saves each image:
+
+```json
+{
+  "my-script": [
+    { "file": "01-home.png", "url": "https://example.com/" },
+    { "file": "02-mobile.png", "url": "https://example.com/", "device": "mobile" }
+  ]
+}
+```
+
+A shot can also set `colorScheme` (`dark` by default, or `light`), `viewport`,
+`wait` (milliseconds, 800 by default) and `waitFor` (a CSS selector). The
+script runs as a userscript manager would run it: its `@require` and
+`@resource` files are fetched, the `GM_*` APIs are stubbed, and it is injected
+at its `@run-at` time.
+
+```sh
+npx playwright-core install chromium     # once
+npm run build && npm run screenshots     # every script
+npm run screenshots -- my-script         # just one
+```
+
+To use a Chromium or Chrome you already have, set `CHROMIUM_PATH` to its binary.
 
 ## Adding a script
 
