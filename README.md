@@ -30,7 +30,8 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `templates/template.user.js` | Starting point with the standard metadata block. |
 | `tools/build.mjs` | The build: bundles each source with esbuild and writes `scripts/`. |
 | `tools/site.mjs` | Builds the website into `_site/` from the metadata blocks in `scripts/`. |
-| `site/` | The website's HTML template, CSS and JavaScript. |
+| `site/` | The website's templates, CSS, JavaScript and screenshots. |
+| `tools/highlight.mjs` | The build-time syntax highlighter for the site's source views. |
 
 ## Development
 
@@ -53,11 +54,24 @@ The Build workflow fails a pull request whose `scripts/` doesn't match `src/`.
 
 ## Website
 
-`npm run site` writes a single self-contained page to `_site/index.html`. Each
-script's card (sites, permissions, libraries, version) is read from its
-metadata block, so a new script shows up on its own once it is built. The
-Pages workflow publishes the site on every push to `main`; in the repository's
-**Settings → Pages**, set **Source** to **GitHub Actions** once.
+`npm run site` builds the website into `_site/`: a home page with search, tag
+filters and sorting, and a page per script with its permissions, changelog
+and highlighted source. Everything comes from each script's metadata block
+and git history, so a new script shows up on its own once it is built. The
+site loads nothing from other origins: source highlighting happens at build
+time. The Pages workflow publishes it on every push to `main`.
+
+To preview it locally, serve the folder (source previews need HTTP):
+
+```sh
+npm run site && python3 -m http.server -d _site
+```
+
+### Screenshots
+
+Put images in `site/screenshots/<script-name>/` (the file name without
+`.user.js`) and they appear on that script's page, in file-name order. The file
+name becomes the caption: `01-settings-menu.png` shows as "Settings menu".
 
 ## Adding a script
 
