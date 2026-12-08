@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>userscripts · Vash Fiery</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="{{favicon}}" />
+    <!-- {{style}} -->
+  </head>
+  <body>
+    <a class="skip" href="#scripts">Skip to scripts</a>
+    <header class="bar">
+      <a class="wordmark" href="./" aria-label="userscripts home">
+        <span class="wordmark-mark" aria-hidden="true">{ }</span>
+        <span>vash-fiery<span class="dim">/</span>userscripts</span>
+      </a>
+      <nav class="bar-links">
+        <a href="#install">Install</a>
+        <a href="#scripts">Scripts</a>
+        <a href="{{repoURL}}">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="meta-block">
+          <p class="line c" aria-hidden="true">// ==UserScript==</p>
+          <div class="line">
+            <span class="k">@name</span>
+            <h1 id="title">userscripts</h1>
+          </div>
+          <p class="line">
+            <span class="k">@author</span>
+            <span class="v">Vash Fiery</span>
+          </p>
+          <p class="line">
+            <span class="k">@description</span>
+            <span class="v lede">{{description}}</span>
+          </p>
+          <p class="line">
+            <span class="k">@scripts</span>
+            <span class="v">{{count}} {{countNoun}}, auto-updating</span>
+          </p>
+          <p class="line">
+            <span class="k">@license</span>
+            <span class="v">GPL-3.0</span>
+          </p>
+          <p class="line c" aria-hidden="true">// ==/UserScript==</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#scripts">Browse scripts</a>
+          <a class="btn" href="{{repoURL}}">Read the source</a>
+        </div>
+      </section>
+
+      <section id="install" class="install" aria-labelledby="install-title">
+        <h2 id="install-title" class="section-title">
+          <span class="section-num">01</span> Install
+        </h2>
+        <ol class="steps">
+          <li>
+            <span class="step-n">1</span>
+            <h3>Get a userscript manager</h3>
+            <p>
+              Add <a href="https://www.tampermonkey.net/">Tampermonkey</a> to
+              your browser. Violentmonkey works too.
+            </p>
+          </li>
+          <li>
+            <span class="step-n">2</span>
+            <h3>Pick a script</h3>
+            <p>
+              Press <strong>Install</strong> on any script below. Your manager
+              opens its install page.
+            </p>
+          </li>
+          <li>
+            <span class="step-n">3</span>
+            <h3>Read, then confirm</h3>
+            <p>
+              Check the source and permissions, then confirm. Updates arrive on
+              their own from <code>main</code>.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="scripts" class="scripts" aria-labelledby="scripts-title">
+        <div class="scripts-head">
+          <h2 id="scripts-title" class="section-title">
+            <span class="section-num">02</span> Scripts
+            <span class="count">{{count}}</span>
+          </h2>
+          <label class="search">
+            <span class="sr-only">Filter scripts</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              id="filter"
+              type="search"
+              placeholder="Filter by name or site"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+        </div>
+        <ul class="cards" id="cards">
+          {{cards}}
+        </ul>
+        <p class="empty" id="empty" hidden>
+          No script matches “<span id="empty-q"></span>”.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        Built from <a href="{{repoURL}}">{{repo}}</a> on {{builtOn}}. Every
+        script is a single readable file. This page loads nothing from other
+        sites.
+      </p>
+      <p>
+        <a href="{{repoURL}}/issues">Report a problem</a>
+        <span class="dim">·</span>
+        <a href="{{repoURL}}/blob/main/LICENSE">GPL-3.0</a>
+      </p>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <!-- {{script}} -->
+  </body>
+</html>

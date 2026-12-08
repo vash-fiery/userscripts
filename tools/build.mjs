@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import * as prettier from 'prettier';
+import { META_RE, parseMeta } from './meta.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
@@ -29,17 +30,6 @@ const RAW = `https://raw.githubusercontent.com/${REPO}/main/scripts`;
 const args = new Set(process.argv.slice(2));
 const WATCH = args.has('--watch');
 const CHECK = args.has('--check');
-
-const META_RE = /^\s*(\/\/\s*==UserScript==[\s\S]*?\/\/\s*==\/UserScript==)/;
-
-function parseMeta(block) {
-  const entries = [];
-  for (const line of block.split('\n')) {
-    const m = line.match(/^\s*\/\/\s*@(\S+)(?:\s+(.*?))?\s*$/);
-    if (m) entries.push([m[1], m[2] ?? '']);
-  }
-  return entries;
-}
 
 function renderMeta(entries) {
   const width = Math.max(...entries.map(([k]) => k.length)) + 2;

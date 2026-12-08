@@ -16,7 +16,8 @@
     "build": "node tools/build.mjs",
     "watch": "node tools/build.mjs --watch",
     "check": "node tools/build.mjs --check",
-    "format": "prettier --write src tools"
+    "site": "node tools/site.mjs",
+    "format": "prettier --write src tools site"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
