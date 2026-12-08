@@ -1,0 +1,50 @@
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{base}}#scripts">← All scripts</a>
+</nav>
+
+<header class="detail-head">
+  <span class="monogram monogram-lg" aria-hidden="true">{{monogram}}</span>
+  <div class="detail-title">
+    <h1>{{name}}</h1>
+    <p class="file">{{file}} <span class="version">v{{version}}</span></p>
+  </div>
+  <p class="detail-desc">{{scriptDescription}}</p>
+  <div class="detail-actions">
+    <a class="btn btn-primary" href="{{installURL}}">{{iconInstall}}Install</a>
+    <button class="btn" type="button" data-copy="{{installURL}}" hidden>
+      {{iconCopy}}Copy install URL
+    </button>
+    <a class="btn btn-ghost" href="{{githubURL}}">{{iconCode}}On GitHub</a>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    {{screenshots}}
+    <section class="panel" aria-labelledby="source-title">
+      <div class="panel-head">
+        <h2 id="source-title">Source</h2>
+        <p class="panel-note">
+          {{lines}} lines · exactly what Install gives you ·
+          <a href="{{installURL}}">raw</a>
+        </p>
+      </div>
+      {{source}}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel" aria-labelledby="details-title">
+      <h2 id="details-title">Details</h2>
+      <dl class="spec spec-side">{{spec}}</dl>
+    </section>
+
+    <section class="panel" aria-labelledby="changes-title">
+      <div class="panel-head">
+        <h2 id="changes-title">Changelog</h2>
+        <a class="panel-note" href="{{historyURL}}">Full history</a>
+      </div>
+      {{changelog}}
+    </section>
+  </aside>
+</div>

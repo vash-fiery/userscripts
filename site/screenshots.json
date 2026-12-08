@@ -1,0 +1,25 @@
+{
+  "greasyfork-shadcn-dark": [
+    { "file": "01-home.png", "url": "https://greasyfork.org/en" },
+    {
+      "file": "02-sign-in-form.png",
+      "url": "https://greasyfork.org/en/users/sign_in"
+    },
+    {
+      "file": "03-mobile.png",
+      "url": "https://greasyfork.org/en",
+      "device": "mobile"
+    }
+  ],
+  "raw-code-highlighter": [
+    {
+      "file": "01-javascript.png",
+      "url": "https://raw.githubusercontent.com/vash-fiery/userscripts/main/tools/build.mjs"
+    },
+    {
+      "file": "02-json-light.png",
+      "url": "https://raw.githubusercontent.com/vash-fiery/userscripts/main/package.json",
+      "colorScheme": "light"
+    }
+  ]
+}

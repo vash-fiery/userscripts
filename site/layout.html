@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="{{base}}assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{base}}assets/site.css" />
+    <script src="{{base}}assets/site.js" defer></script>
+  </head>
+  <body class="{{bodyClass}}">
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="wordmark" href="{{base}}" aria-label="userscripts home">
+        <span class="wordmark-mark" aria-hidden="true">{ }</span>
+        <span>vash-fiery<span class="dim">/</span>userscripts</span>
+      </a>
+      <nav class="bar-links">
+        <a href="{{base}}#install">Install</a>
+        <a href="{{base}}#scripts">Scripts</a>
+        <a href="{{repoURL}}">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="content">{{main}}</main>
+
+    <footer class="foot">
+      <p>
+        Built from <a href="{{repoURL}}">{{repo}}</a> on {{builtOn}}. Every
+        script is a single readable file. This site loads nothing from other
+        sites.
+      </p>
+      <p>
+        <a href="{{repoURL}}/issues">Report a problem</a>
+        <span class="dim">·</span>
+        <a href="{{repoURL}}/blob/main/LICENSE">GPL-3.0</a>
+      </p>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

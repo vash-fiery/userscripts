@@ -17,10 +17,12 @@
     "watch": "node tools/build.mjs --watch",
     "check": "node tools/build.mjs --check",
     "site": "node tools/site.mjs",
+    "screenshots": "node tools/screenshots.mjs",
     "format": "prettier --write src tools site"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
     "prettier": "3.10.2"
   },
   "allowScripts": {
