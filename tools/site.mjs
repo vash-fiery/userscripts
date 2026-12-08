@@ -296,13 +296,18 @@ async function main() {
     countNoun: scripts.length === 1 ? 'script' : 'scripts',
     builtOn: esc(formatDate(new Date().toISOString().slice(0, 10))),
     cards: scripts.map(renderCard).join('\n'),
-    css: css.trimEnd(),
-    js: js.trimEnd(),
+    // Inlined from comments so Prettier leaves the template alone.
+    style: `<style>\n${css.trimEnd()}\n    </style>`,
+    script: `<script>\n${js.trimEnd()}\n    </script>`,
   };
-  const html = template.replace(/\{\{(\w+)\}\}/g, (m, k) => {
-    if (!(k in vars)) throw new Error(`site/template.html: unknown {{${k}}}`);
-    return vars[k];
-  });
+  const html = template.replace(
+    /<!-- \{\{(\w+)\}\} -->|\{\{(\w+)\}\}/g,
+    (m, a, b) => {
+      const k = a ?? b;
+      if (!(k in vars)) throw new Error(`site/template.html: unknown {{${k}}}`);
+      return vars[k];
+    },
+  );
 
   await mkdir(OUT, { recursive: true });
   await writeFile(path.join(OUT, 'index.html'), html);
