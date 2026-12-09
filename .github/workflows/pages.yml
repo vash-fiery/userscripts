@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 26
       - run: npm run site
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
