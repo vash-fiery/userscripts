@@ -6,9 +6,9 @@
 // @author       Vash Fiery
 // @license      GPL-3.0-or-later
 // @match        https://example.com/*
-// @icon         https://example.com/favicon.ico
+// @icon         https://favicone.com/example.com
 // @grant        none
-// @run-at       document-idle
+// @run-at       document-start
 // ==/UserScript==
 
 // The build wraps this file in an IIFE and inlines any imports, so write
