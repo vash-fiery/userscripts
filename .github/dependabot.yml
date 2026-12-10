@@ -21,7 +21,7 @@ updates:
       prefix: "[npm] "
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     groups:
       dev-dependencies:
         dependency-type: "development"
