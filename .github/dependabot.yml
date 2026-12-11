@@ -9,6 +9,11 @@ updates:
     commit-message:
       prefix: '[github-actions] '
     directory: '/' # Location of package manifests
+    assignees:
+      - 'vash-fiery'
+    labels:
+      - 'dependencies'
+      - 'github_actions'
     schedule:
       interval: 'daily'
     groups:
@@ -20,6 +25,10 @@ updates:
     commit-message:
       prefix: '[npm] '
     directory: '/'
+    assignees:
+      - 'vash-fiery'
+    labels:
+      - 'dependencies'
     schedule:
       interval: 'daily'
     groups:

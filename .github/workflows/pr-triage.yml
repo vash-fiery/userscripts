@@ -1,0 +1,84 @@
+# Assigns every pull request to the repository owner and labels it from the
+# files it changes and its title. Labels are only ever added, so labels set
+# by hand are kept.
+#
+# pull_request_target runs with a token that can write labels even on
+# Dependabot and fork PRs. It is safe here because the workflow never checks
+# out or runs the pull request's code: it only reads the list of changed
+# files through the API.
+name: PR triage
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  triage:
+    name: Assign and label
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const ASSIGNEE = 'vash-fiery';
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const issue_number = pr.number;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: issue_number,
+              per_page: 100,
+            });
+            const paths = files.map((f) => f.filename);
+            const any = (re) => paths.some((p) => re.test(p));
+
+            const labels = new Set();
+            if (any(/^\.github\/workflows\//)) labels.add('github_actions');
+            if (any(/(^|\/)package(-lock)?\.json$/)) labels.add('dependencies');
+            if (any(/\.md$/i)) labels.add('documentation');
+
+            // Intent from the title, skipping Dependabot's "Bump ..." PRs.
+            const title = pr.title.replace(/^\[[^\]]*\]\s*/, '');
+            if (/^(fix|bug|hotfix|repair|correct)\b/i.test(title))
+              labels.add('bug');
+            else if (/^(add|feat|feature|new|implement|support)\b/i.test(title))
+              labels.add('enhancement');
+            if (/\b(a11y|accessib)/i.test(title)) labels.add('accessibility');
+
+            // Only use labels that exist, so a typo here can't create one.
+            const existing = new Set(
+              (
+                await github.paginate(github.rest.issues.listLabelsForRepo, {
+                  owner,
+                  repo,
+                  per_page: 100,
+                })
+              ).map((l) => l.name),
+            );
+            const toAdd = [...labels].filter((l) => existing.has(l));
+            if (toAdd.length)
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: toAdd,
+              });
+
+            if (!pr.assignees.some((a) => a.login === ASSIGNEE))
+              await github.rest.issues.addAssignees({
+                owner,
+                repo,
+                issue_number,
+                assignees: [ASSIGNEE],
+              });
+
+            core.info(
+              `labels: ${toAdd.join(', ') || '(none)'}; assignee: ${ASSIGNEE}`,
+            );

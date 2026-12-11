@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Greasy Fork — shadcn/ui Dark
 // @namespace    https://vashfx.org/userscripts
-// @version      1.1.0
+// @version      1.1.1
 // @description  A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author       Vash Fiery (VashFX)
 // @match        https://greasyfork.org/*
@@ -826,7 +826,9 @@ function addFont() {
 }
 
 const onReady = () => {
-  if (!document.getElementById(STYLE_ID)) applyStyle(read());
+  // Run again even if the style is already in: at document-start there is
+  // usually no <head> yet, so the theme-color <meta> couldn't be added then.
+  applyStyle(read());
   addFont();
   keepLast();
   addToggle();

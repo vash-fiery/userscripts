@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.0.0
+// @version     1.0.1
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
+// @license     GPL-3.0-or-later
 // @match       https://assets.vashfx.org/*
 // @match       *://*/*
 // @match       file:///*
@@ -260,8 +261,6 @@
         max_preserve_newlines: 2,
       };
       try {
-        if (lang === 'json')
-          return JSON.stringify(JSON.parse(text), null, 2) + '\n';
         if (
           ['css', 'scss', 'less'].includes(lang) &&
           typeof css_beautify === 'function'
@@ -272,15 +271,12 @@
           typeof js_beautify === 'function'
         )
           return js_beautify(text, opts);
+        if (lang === 'json')
+          return JSON.stringify(JSON.parse(text), null, 2) + '\n';
         if (lang === 'xml' && typeof html_beautify === 'function')
           return html_beautify(text, opts);
       } catch (e) {
         console.warn('[Raw Code Highlighter] beautify failed:', e);
-        if (lang === 'json' && typeof js_beautify === 'function') {
-          try {
-            return js_beautify(text, opts);
-          } catch (e2) {}
-        }
       }
       return null;
     }
@@ -404,6 +400,8 @@
         if (state.beautify) {
           if (!('b' in cache)) cache.b = beautify(original, lang);
           if (cache.b) return cache.b;
+          state.beautify = false;
+          bBeautify.disabled = true;
         }
         return original;
       }

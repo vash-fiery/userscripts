@@ -16,9 +16,10 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 
 ## Scripts
 
-| Script                       | Description                                         | Install                                                                                                         |
-| ---------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Greasy Fork — shadcn/ui Dark | A beveled, mobile-first dark theme for Greasy Fork. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| Script                       | Description                                                                   | Install                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Greasy Fork — shadcn/ui Dark | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| Raw Code Highlighter         | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
 
 ## Repository layout
 
