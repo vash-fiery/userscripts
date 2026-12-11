@@ -36,9 +36,31 @@
   // ---------------------------------------------------------------------------
   const MAX_HIGHLIGHT = 1.5 * 1024 * 1024; // chars; larger files are shown plain
   const AUTO_LANGS = [
-    'css', 'scss', 'less', 'javascript', 'typescript', 'json', 'xml', 'markdown',
-    'python', 'bash', 'yaml', 'php', 'sql', 'ini', 'diff', 'ruby', 'go', 'rust',
-    'java', 'c', 'cpp', 'csharp', 'swift', 'kotlin', 'lua',
+    'css',
+    'scss',
+    'less',
+    'javascript',
+    'typescript',
+    'json',
+    'xml',
+    'markdown',
+    'python',
+    'bash',
+    'yaml',
+    'php',
+    'sql',
+    'ini',
+    'diff',
+    'ruby',
+    'go',
+    'rust',
+    'java',
+    'c',
+    'cpp',
+    'csharp',
+    'swift',
+    'kotlin',
+    'lua',
   ];
 
   const TYPE_MAP = {
@@ -75,21 +97,73 @@
   };
 
   const EXT_MAP = {
-    css: 'css', scss: 'scss', sass: 'scss', less: 'less',
-    js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
-    ts: 'typescript', tsx: 'typescript', mts: 'typescript', cts: 'typescript',
-    json: 'json', map: 'json', webmanifest: 'json', jsonc: 'json',
-    xml: 'xml', svg: 'xml', html: 'xml', htm: 'xml', vue: 'xml', plist: 'xml',
-    md: 'markdown', markdown: 'markdown',
-    py: 'python', sh: 'bash', bash: 'bash', zsh: 'bash',
-    yml: 'yaml', yaml: 'yaml', toml: 'ini', ini: 'ini', conf: 'ini', cfg: 'ini',
-    php: 'php', rb: 'ruby', go: 'go', rs: 'rust', java: 'java',
-    c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', hpp: 'cpp', cs: 'csharp',
-    swift: 'swift', kt: 'kotlin', kts: 'kotlin', sql: 'sql', lua: 'lua',
-    pl: 'perl', r: 'r', diff: 'diff', patch: 'diff', graphql: 'graphql', gql: 'graphql',
+    css: 'css',
+    scss: 'scss',
+    sass: 'scss',
+    less: 'less',
+    js: 'javascript',
+    mjs: 'javascript',
+    cjs: 'javascript',
+    jsx: 'javascript',
+    ts: 'typescript',
+    tsx: 'typescript',
+    mts: 'typescript',
+    cts: 'typescript',
+    json: 'json',
+    map: 'json',
+    webmanifest: 'json',
+    jsonc: 'json',
+    xml: 'xml',
+    svg: 'xml',
+    html: 'xml',
+    htm: 'xml',
+    vue: 'xml',
+    plist: 'xml',
+    md: 'markdown',
+    markdown: 'markdown',
+    py: 'python',
+    sh: 'bash',
+    bash: 'bash',
+    zsh: 'bash',
+    yml: 'yaml',
+    yaml: 'yaml',
+    toml: 'ini',
+    ini: 'ini',
+    conf: 'ini',
+    cfg: 'ini',
+    php: 'php',
+    rb: 'ruby',
+    go: 'go',
+    rs: 'rust',
+    java: 'java',
+    c: 'c',
+    h: 'c',
+    cpp: 'cpp',
+    cc: 'cpp',
+    hpp: 'cpp',
+    cs: 'csharp',
+    swift: 'swift',
+    kt: 'kotlin',
+    kts: 'kotlin',
+    sql: 'sql',
+    lua: 'lua',
+    pl: 'perl',
+    r: 'r',
+    diff: 'diff',
+    patch: 'diff',
+    graphql: 'graphql',
+    gql: 'graphql',
   };
 
-  const BEAUTIFIABLE = ['json', 'css', 'scss', 'less', 'javascript', 'typescript', 'xml'];
+  const BEAUTIFIABLE = [
+    'json',
+    'css',
+    'scss',
+    'less',
+    'javascript',
+    'typescript',
+    'xml',
+  ];
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -97,20 +171,39 @@
   let ttPolicy = null;
   try {
     if (window.trustedTypes && window.trustedTypes.createPolicy) {
-      ttPolicy = window.trustedTypes.createPolicy('raw-code-highlighter', { createHTML: (s) => s });
+      ttPolicy = window.trustedTypes.createPolicy('raw-code-highlighter', {
+        createHTML: (s) => s,
+      });
     }
-  } catch (e) { /* policy name taken or TT disallowed */ }
+  } catch (e) {
+    /* policy name taken or TT disallowed */
+  }
 
   const setHTML = (el, html) => {
-    try { el.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html; }
-    catch (e) { el.textContent = el.textContent; } // Trusted Types blocked; leave plain
+    try {
+      el.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+    } catch (e) {
+      el.textContent = el.textContent;
+    } // Trusted Types blocked; leave plain
   };
 
   const escapeHTML = (s) =>
-    s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
-  const pref = (k, d) => { try { return GM_getValue(k, d); } catch (e) { return d; } };
-  const setPref = (k, v) => { try { GM_setValue(k, v); } catch (e) { /* ignore */ } };
+  const pref = (k, d) => {
+    try {
+      return GM_getValue(k, d);
+    } catch (e) {
+      return d;
+    }
+  };
+  const setPref = (k, v) => {
+    try {
+      GM_setValue(k, v);
+    } catch (e) {
+      /* ignore */
+    }
+  };
 
   const el = (tag, props = {}, text) => {
     const n = document.createElement(tag);
@@ -123,14 +216,17 @@
   function injectTheme() {
     if (themeInjected) return;
     themeInjected = true;
-    let dark = '', light = '';
+    let dark = '',
+      light = '';
     try {
       dark = GM_getResourceText('HLJS_DARK') || '';
       light = GM_getResourceText('HLJS_LIGHT') || '';
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
     GM_addStyle(
       `@media (prefers-color-scheme: light){${light}}\n` +
-      `@media (prefers-color-scheme: dark){${dark}}`
+        `@media (prefers-color-scheme: dark){${dark}}`,
     );
   }
 
@@ -138,7 +234,9 @@
     try {
       const m = new URL(url).pathname.match(/\.([a-z0-9]+)$/i);
       return m ? m[1].toLowerCase() : '';
-    } catch (e) { return ''; }
+    } catch (e) {
+      return '';
+    }
   }
 
   function contentType() {
@@ -151,14 +249,21 @@
     if (!lang) {
       const t = text.trimStart();
       if (/^[[{]/.test(t)) {
-        try { JSON.parse(text); lang = 'json'; } catch (e) { /* not JSON */ }
+        try {
+          JSON.parse(text);
+          lang = 'json';
+        } catch (e) {
+          /* not JSON */
+        }
       }
     }
     if (!lang) {
       try {
         const r = hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS);
         if (r.language && r.relevance >= 5) lang = r.language;
-      } catch (e) { /* ignore */ }
+      } catch (e) {
+        /* ignore */
+      }
     }
     return lang && hljs.getLanguage(lang) ? lang : '';
   }
@@ -167,28 +272,59 @@
     const lines = text.split('\n');
     let longest = 0;
     for (const l of lines) if (l.length > longest) longest = l.length;
-    return longest > 500 || (text.length > 2000 && text.length / lines.length > 200);
+    return (
+      longest > 500 || (text.length > 2000 && text.length / lines.length > 200)
+    );
   }
 
   function beautify(text, lang) {
-    const opts = { indent_size: 2, end_with_newline: true, preserve_newlines: true, max_preserve_newlines: 2 };
+    const opts = {
+      indent_size: 2,
+      end_with_newline: true,
+      preserve_newlines: true,
+      max_preserve_newlines: 2,
+    };
     try {
-      if (lang === 'json') return JSON.stringify(JSON.parse(text), null, 2) + '\n';
-      if (['css', 'scss', 'less'].includes(lang) && typeof css_beautify === 'function') return css_beautify(text, opts);
-      if (['javascript', 'typescript', 'json'].includes(lang) && typeof js_beautify === 'function') return js_beautify(text, opts);
-      if (lang === 'xml' && typeof html_beautify === 'function') return html_beautify(text, opts);
+      if (lang === 'json')
+        return JSON.stringify(JSON.parse(text), null, 2) + '\n';
+      if (
+        ['css', 'scss', 'less'].includes(lang) &&
+        typeof css_beautify === 'function'
+      )
+        return css_beautify(text, opts);
+      if (
+        ['javascript', 'typescript', 'json'].includes(lang) &&
+        typeof js_beautify === 'function'
+      )
+        return js_beautify(text, opts);
+      if (lang === 'xml' && typeof html_beautify === 'function')
+        return html_beautify(text, opts);
     } catch (e) {
       console.warn('[Raw Code Highlighter] beautify failed:', e);
       if (lang === 'json' && typeof js_beautify === 'function') {
-        try { return js_beautify(text, opts); } catch (e2) { /* ignore */ }
+        try {
+          return js_beautify(text, opts);
+        } catch (e2) {
+          /* ignore */
+        }
       }
     }
     return null;
   }
 
   async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
-    try { GM_setClipboard(text, 'text'); return true; } catch (e) { /* ignore */ }
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      /* fall through */
+    }
+    try {
+      GM_setClipboard(text, 'text');
+      return true;
+    } catch (e) {
+      /* ignore */
+    }
     return false;
   }
 
@@ -204,7 +340,9 @@
     const type = contentType();
     if (type === 'text/html' || type.includes('xhtml')) {
       // A real HTML page: only treat it as raw if it's literally just one <pre>.
-      const kids = [...body.children].filter((e) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT'].includes(e.tagName));
+      const kids = [...body.children].filter(
+        (e) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT'].includes(e.tagName),
+      );
       if (kids.length !== 1) return null;
     }
     return pre;
@@ -269,14 +407,18 @@
     GM_addStyle(VIEWER_CSS);
 
     if (!document.querySelector('meta[name="viewport"]')) {
-      const m = el('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' });
+      const m = el('meta', {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1',
+      });
       (document.head || document.documentElement).appendChild(m);
     }
 
     const lang = detectLang(original);
     const canBeautify = BEAUTIFIABLE.includes(lang);
     const state = {
-      beautify: canBeautify && pref('autoBeautify', true) && looksMinified(original),
+      beautify:
+        canBeautify && pref('autoBeautify', true) && looksMinified(original),
       wrap: pref('wrap', false),
       raw: false,
     };
@@ -297,7 +439,9 @@
     const gutter = el('pre', { id: 'rch-gutter' });
     gutter.setAttribute('aria-hidden', 'true');
     const pre = el('pre', { id: 'rch-pre' });
-    const code = el('code', { className: 'hljs' + (lang ? ' language-' + lang : '') });
+    const code = el('code', {
+      className: 'hljs' + (lang ? ' language-' + lang : ''),
+    });
     pre.appendChild(code);
     view.append(gutter, pre);
 
@@ -318,14 +462,16 @@
 
     function highlight(text, key) {
       if (cache['h' + key]) return cache['h' + key];
-      let html, note = '';
+      let html,
+        note = '';
       if (text.length > MAX_HIGHLIGHT) {
         html = escapeHTML(text);
         note = 'too large to highlight';
       } else {
         try {
           html = lang
-            ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
+            ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
+                .value
             : escapeHTML(text);
         } catch (e) {
           html = escapeHTML(text);
@@ -333,32 +479,49 @@
         }
       }
       let lines = 1;
-      for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) lines++;
+      for (let i = 0; i < text.length; i++)
+        if (text.charCodeAt(i) === 10) lines++;
       if (text.endsWith('\n')) lines--;
       const nums = new Array(lines);
       for (let i = 0; i < lines; i++) nums[i] = i + 1;
-      return (cache['h' + key] = { html, note, lines, gutter: nums.join('\n') });
+      return (cache['h' + key] = {
+        html,
+        note,
+        lines,
+        gutter: nums.join('\n'),
+      });
     }
 
     function render() {
       const text = currentText();
       const key = text === original ? 'o' : 'b';
-      langLabel.firstChild && langLabel.firstChild.nodeType === 3 && langLabel.firstChild.remove();
+      langLabel.firstChild &&
+        langLabel.firstChild.nodeType === 3 &&
+        langLabel.firstChild.remove();
       langLabel.insertBefore(document.createTextNode('Highlighting…'), meta);
 
-      requestAnimationFrame(() => setTimeout(() => {
-        const h = highlight(text, key);
-        setHTML(code, h.html);
-        gutter.textContent = h.gutter;
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          const h = highlight(text, key);
+          setHTML(code, h.html);
+          gutter.textContent = h.gutter;
 
-        const name = lang ? (hljs.getLanguage(lang).name || lang) : 'Plain text';
-        langLabel.firstChild.textContent = name;
-        meta.textContent = `${h.lines.toLocaleString()} lines` + (h.note ? ` · ${h.note}` : '');
+          const name = lang
+            ? hljs.getLanguage(lang).name || lang
+            : 'Plain text';
+          langLabel.firstChild.textContent = name;
+          meta.textContent =
+            `${h.lines.toLocaleString()} lines` +
+            (h.note ? ` · ${h.note}` : '');
 
-        bBeautify.setAttribute('aria-pressed', String(state.beautify && !!cache.b));
-        bWrap.setAttribute('aria-pressed', String(state.wrap));
-        view.classList.toggle('rch-wrap', state.wrap);
-      }, 0));
+          bBeautify.setAttribute(
+            'aria-pressed',
+            String(state.beautify && !!cache.b),
+          );
+          bWrap.setAttribute('aria-pressed', String(state.wrap));
+          view.classList.toggle('rch-wrap', state.wrap);
+        }, 0),
+      );
     }
 
     bBeautify.addEventListener('click', () => {
@@ -376,7 +539,9 @@
     bCopy.addEventListener('click', async () => {
       const ok = await copyText(state.raw ? original : currentText());
       bCopy.textContent = ok ? 'Copied' : 'Copy failed';
-      setTimeout(() => { bCopy.textContent = 'Copy'; }, 1400);
+      setTimeout(() => {
+        bCopy.textContent = 'Copy';
+      }, 1400);
     });
 
     bRaw.addEventListener('click', () => {
@@ -389,8 +554,12 @@
     });
 
     GM_registerMenuCommand(
-      (pref('autoBeautify', true) ? 'Disable' : 'Enable') + ' auto-beautify for minified files',
-      () => { setPref('autoBeautify', !pref('autoBeautify', true)); location.reload(); }
+      (pref('autoBeautify', true) ? 'Disable' : 'Enable') +
+        ' auto-beautify for minified files',
+      () => {
+        setPref('autoBeautify', !pref('autoBeautify', true));
+        location.reload();
+      },
     );
 
     render();
@@ -406,14 +575,21 @@
       if (node.dataset.rch !== undefined) return;
       node.dataset.rch = 'skip';
       if (node.tagName === 'PRE' && node.querySelector('code')) return;
-      if (node.classList.contains('hljs') || node.querySelector('span[class]')) return; // site already highlights
+      if (node.classList.contains('hljs') || node.querySelector('span[class]'))
+        return; // site already highlights
 
       const text = node.textContent;
       if (!text.trim() || text.length > 200000) return;
 
-      const hint = ((node.className || '') + ' ' + ((node.parentElement && node.parentElement.className) || ''))
-        .match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i);
-      const hinted = hint && hljs.getLanguage(hint[1].toLowerCase()) ? hint[1].toLowerCase() : null;
+      const hint = (
+        (node.className || '') +
+        ' ' +
+        ((node.parentElement && node.parentElement.className) || '')
+      ).match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i);
+      const hinted =
+        hint && hljs.getLanguage(hint[1].toLowerCase())
+          ? hint[1].toLowerCase()
+          : null;
 
       try {
         const r = hinted
@@ -423,7 +599,9 @@
         node.classList.add('hljs');
         node.dataset.rch = r.language || 'plain';
         count++;
-      } catch (e) { /* leave as-is */ }
+      } catch (e) {
+        /* leave as-is */
+      }
     });
     return count;
   }
@@ -460,11 +638,15 @@
   });
 
   GM_registerMenuCommand(
-    (isAuto ? 'Stop auto-highlighting code on ' : 'Always highlight code on ') + host,
+    (isAuto ? 'Stop auto-highlighting code on ' : 'Always highlight code on ') +
+      host,
     () => {
       const list = pref('autoSites', []);
-      setPref('autoSites', isAuto ? list.filter((h) => h !== host) : [...list, host]);
+      setPref(
+        'autoSites',
+        isAuto ? list.filter((h) => h !== host) : [...list, host],
+      );
       location.reload();
-    }
+    },
   );
 })();
