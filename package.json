@@ -18,7 +18,7 @@
     "check": "node tools/build.mjs --check",
     "site": "node tools/site.mjs",
     "screenshots": "node tools/screenshots.mjs",
-    "format": "prettier --write src tools site"
+    "format": "prettier --write src tools site .github README.md"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

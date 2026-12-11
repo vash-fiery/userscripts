@@ -7,10 +7,10 @@
 name: Lint
 
 on:
-  push: 
-    branches: ["main"]
+  push:
+    branches: ['main']
   pull_request:
-    branches: ["main"]
+    branches: ['main']
 
 jobs:
   build:
@@ -44,6 +44,9 @@ jobs:
           DEFAULT_BRANCH: 'main'
           # SUPER_LINTER_SUMMARY_IGNORE_PRETTIER_CONFIG: true
           VALIDATE_JAVASCRIPT_PRETTIER: true
+          VALIDATE_JSON_PRETTIER: true
+          VALIDATE_MARKDOWN_PRETTIER: true
+          VALIDATE_YAML_PRETTIER: true
           # To reuse the same Super-linter configuration that you use in the
           # lint job without duplicating it, see
           # https://github.com/super-linter/super-linter/blob/main/docs/run-linter-locally.md#share-environment-variables-between-environments
