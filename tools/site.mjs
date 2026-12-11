@@ -29,6 +29,7 @@ import {
 } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { META_RE, parseMeta } from './meta.mjs';
@@ -220,6 +221,12 @@ const formatDate = (iso) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
+
+// A short hash of a file's contents, added to its URL so browsers fetch a
+// changed stylesheet or script at once instead of reusing a cached copy
+// (GitHub Pages lets browsers keep assets for 10 minutes).
+const fingerprint = (text) =>
+  createHash('sha256').update(text).digest('hex').slice(0, 10);
 
 const kb = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
 const slugOf = (file) => file.replace(/\.user\.js$/, '');
@@ -469,6 +476,9 @@ async function main() {
     repo: esc(REPO),
     repoURL: esc(REPO_URL),
     builtOn: esc(formatDate(new Date().toISOString().slice(0, 10))),
+    cssVersion: fingerprint(css),
+    jsVersion: fingerprint(js),
+    faviconVersion: fingerprint(FAVICON),
   };
   const page = (vars) =>
     fill(layout, { ...common, ...vars }, 'site/layout.html');

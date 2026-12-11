@@ -6,9 +6,13 @@
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" href="{{base}}assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="{{base}}assets/site.css" />
-    <script src="{{base}}assets/site.js" defer></script>
+    <link
+      rel="icon"
+      href="{{base}}assets/favicon.svg?v={{faviconVersion}}"
+      type="image/svg+xml"
+    />
+    <link rel="stylesheet" href="{{base}}assets/site.css?v={{cssVersion}}" />
+    <script src="{{base}}assets/site.js?v={{jsVersion}}" defer></script>
   </head>
   <body class="{{bodyClass}}">
     <a class="skip" href="#content">Skip to content</a>
