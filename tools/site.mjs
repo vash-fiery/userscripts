@@ -449,7 +449,7 @@ function fill(template, vars, where) {
 }
 
 const FAVICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#60a5fa"/><text x="16" y="21.5" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="800" text-anchor="middle" fill="#0b1220">{}</text></svg>\n';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#dc2626"/><text x="16" y="21.5" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="800" text-anchor="middle" fill="#ffffff">{}</text></svg>\n';
 
 async function main() {
   const files = (await readdir(SCRIPTS))
