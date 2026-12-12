@@ -10,12 +10,12 @@
 // @match        file:///*
 // @noframes
 // @run-at       document-end
-// @require      https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js#sha256=ircesJxR9QHl4lFX2c/xAORswpvL/HRNC3RtRR/Kf1M=
-// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify.min.js#sha256=QHif3jniOXeXbW5cp/bZ7ClLuwRi9eZWPmQAG3a4Aus=
-// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-css.min.js#sha256=yWX7slPaD3KjwdKDJS/ZLrM3K2VeqPrCZf8PoWC8eSo=
-// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-html.min.js#sha256=agVezrVgOPjGjUabucjLuhOzLYsGdCRQjXyR0x4N8kI=
-// @resource     HLJS_DARK  https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css#sha256=nyCNAiECsdDHrr/s2OQsp5l9XeY2ZJ0rMepjCT2AkBk=
-// @resource     HLJS_LIGHT https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css#sha256=Oppd74ucMR5a5Dq96FxjEzGF7tTw2fZ/6ksAqDCM8GY=
+// @require      https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-css.min.js
+// @require      https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-html.min.js
+// @resource     HLJS_DARK  https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css
+// @resource     HLJS_LIGHT https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css
 // @grant        GM_getResourceText
 // @grant        GM_addStyle
 // @grant        GM_getValue
