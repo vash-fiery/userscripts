@@ -118,6 +118,9 @@ To use a Chromium or Chrome you already have, set `CHROMIUM_PATH` to its binary.
 2. Fill in the metadata block:
    - Set `@name`, `@description`, `@match`, and `@icon` for the target site.
    - Keep `@grant none` unless the script needs a specific `GM_*` API, and list only the APIs it uses.
+   - Pin each `@require` and `@resource` URL to an exact version and add its
+     hash (`…/lib.min.js#sha256=<base64>`), so Tampermonkey refuses a file
+     that changed on the CDN.
    - Leave out `@downloadURL` and `@updateURL`: the build fills them in.
 3. Run `npm run build` and commit both `src/my-script.user.js` and `scripts/my-script.user.js`.
 4. Add a row to the [Scripts](#scripts) table with an install link:

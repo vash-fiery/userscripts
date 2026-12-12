@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.0.1
+// @version     1.1.0
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -10,12 +10,12 @@
 // @match       file:///*
 // @noframes
 // @run-at      document-end
-// @require     https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js
-// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.11/beautify.min.js
-// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.11/beautify-css.min.js
-// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.11/beautify-html.min.js
-// @resource    HLJS_DARK  https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css
-// @resource    HLJS_LIGHT https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css
+// @require     https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js#sha256=ircesJxR9QHl4lFX2c/xAORswpvL/HRNC3RtRR/Kf1M=
+// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify.min.js#sha256=QHif3jniOXeXbW5cp/bZ7ClLuwRi9eZWPmQAG3a4Aus=
+// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-css.min.js#sha256=yWX7slPaD3KjwdKDJS/ZLrM3K2VeqPrCZf8PoWC8eSo=
+// @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-html.min.js#sha256=agVezrVgOPjGjUabucjLuhOzLYsGdCRQjXyR0x4N8kI=
+// @resource    HLJS_DARK  https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css#sha256=nyCNAiECsdDHrr/s2OQsp5l9XeY2ZJ0rMepjCT2AkBk=
+// @resource    HLJS_LIGHT https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css#sha256=Oppd74ucMR5a5Dq96FxjEzGF7tTw2fZ/6ksAqDCM8GY=
 // @grant       GM_getResourceText
 // @grant       GM_addStyle
 // @grant       GM_getValue
@@ -36,6 +36,7 @@
       return;
     }
     const MAX_HIGHLIGHT = 1.5 * 1024 * 1024;
+    const MAX_AUTO_BEAUTIFY = 1024 * 1024;
     const AUTO_LANGS = [
       'css',
       'scss',
@@ -271,8 +272,6 @@
           typeof js_beautify === 'function'
         )
           return js_beautify(text, opts);
-        if (lang === 'json')
-          return JSON.stringify(JSON.parse(text), null, 2) + '\n';
         if (lang === 'xml' && typeof html_beautify === 'function')
           return html_beautify(text, opts);
       } catch (e) {
@@ -368,7 +367,10 @@
       const canBeautify = BEAUTIFIABLE.includes(lang);
       const state = {
         beautify:
-          canBeautify && pref('autoBeautify', true) && looksMinified(original),
+          canBeautify &&
+          pref('autoBeautify', true) &&
+          original.length <= MAX_AUTO_BEAUTIFY &&
+          looksMinified(original),
         wrap: pref('wrap', false),
         raw: false,
       };
