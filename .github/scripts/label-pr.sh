@@ -53,31 +53,54 @@ word=$(grep -Eo '^[A-Za-z-]+' <<<"$t" | tr '[:upper:]' '[:lower:]' || true)
 
 type_of() {
   case $1 in
-  fix | fixes | fixed | bug | bugfix | hotfix | repair | correct | resolve | patch)
+  fix | bug | bugfix | hotfix | repair | correct | resolve | patch | prevent | \
+    avoid | handle | stop | guard | restore | recover | unbreak)
     echo bug
     ;;
-  feat | feature | add | adds | new | implement | support | restyle | redesign | \
+  feat | feature | add | new | implement | support | restyle | redesign | \
     improve | update | list | show | enable | allow | make | introduce | expose | \
     extend | enhance | optimize | optimise | speed | fingerprint | build | create | \
-    let | upgrade | scaffold | publish | display | style)
+    let | upgrade | scaffold | publish | display | style | give | label | polish | \
+    tweak | refine | adjust | tune | rework | change | set | apply | increase | \
+    reduce | shrink | enlarge | align | center | centre | highlight | animate | \
+    link | integrate | auto | assign | detect | preview | sort | filter | search | \
+    theme | bevel | darken | lighten | color | colour | widen | narrow | open)
     echo enhancement
     ;;
   chore | refactor | remove | delete | drop | clean | cleanup | tidy | rename | move | \
-    revert | bump | format | lint | simplify | deprecate | disable | ci | test | tests | \
-    perf | reorganize | reorganise | migrate | pin | unpin)
+    revert | bump | format | lint | simplify | deprecate | disable | ci | test | \
+    perf | reorganize | reorganise | migrate | pin | unpin | replace | switch | \
+    use | split | merge | extract | consolidate | dedupe | prune | ignore | \
+    configure | config | setup | archive)
     echo maintenance
     ;;
-  docs | doc | document | readme)
+  docs | doc | document | readme | explain | describe | clarify)
     echo documentation
     ;;
   esac
+}
+
+# Looks a title word up as is, then without a common ending, so "Fixes",
+# "Fixed", "Giving", "Setting" and "Labels" count like "Fix", "Give", "Set"
+# and "Label".
+type_of_word() {
+  local w=$1 c t
+  for c in "$w" "${w%s}" "${w%es}" "${w%ed}" "${w%d}" "${w%ing}" \
+    "${w%ing}e" "${w%?ing}" "${w%?ed}"; do
+    [[ -n $c ]] || continue
+    t=$(type_of "$c")
+    if [[ -n $t ]]; then
+      echo "$t"
+      return
+    fi
+  done
 }
 
 type=''
 # A conventional prefix ("fix:", "chore(ci):") decides; a plain "Site:" scope
 # is not a type, so then the first word of the rest decides.
 [[ -n $conv ]] && type=$(type_of "$conv")
-[[ -z $type ]] && type=$(type_of "$word")
+[[ -z $type ]] && type=$(type_of_word "$word")
 
 # --- Type, from the files, when the title did not say -----------------------
 if [[ -z $type ]]; then
