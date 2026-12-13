@@ -59,20 +59,31 @@ The Build workflow fails a pull request whose `scripts/` doesn't match `src/`.
 
 Every pull request runs these GitHub Actions workflows:
 
-| Workflow           | What it does                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| Build              | Runs `npm run check`: fails if `scripts/` doesn't match `src/`.                        |
-| Lint               | Super-linter with Prettier for JavaScript, JSON, Markdown and YAML.                    |
-| CodeQL Advanced    | Security analysis of the JavaScript and the workflows.                                 |
-| Claude Code Review | Posts an automated code review on the pull request.                                    |
-| PR triage          | Assigns `vash-fiery` and adds labels from the changed files and the title (see below). |
+| Workflow           | What it does                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Build              | Runs `npm run check`: fails if `scripts/` doesn't match `src/`.                                                 |
+| Lint               | Super-linter with Prettier for JavaScript, JSON, Markdown and YAML.                                             |
+| CodeQL Advanced    | Security analysis of the JavaScript and the workflows.                                                          |
+| Claude Code Review | Posts an automated code review on the pull request.                                                             |
+| PR triage          | Assigns the repository owner and adds labels from the title, the branch name and the changed files (see below). |
 
 On `main`, the Pages workflow also publishes the [website](#website).
 Mention `@claude` in an issue or pull request comment to run the Claude Code
 workflow.
 
-PR triage gives every pull request one type label, from the first word of its
-title (after any `[prefix]`, `Scope:` or conventional `fix(scope):` prefix):
+PR triage assigns the repository owner and gives every pull request one type
+label. The type comes from the first of these that names one:
+
+1. a conventional title prefix, like `fix:` or `chore(ci):`;
+2. the branch prefix: `fix/`, `hotfix/` give `bug`; `feat/`, `feature/` give
+   `enhancement`; `chore/`, `refactor/`, `ci/`, `deps/`, `dependabot/` and
+   GitHub's `revert-…` branches give `maintenance`; `docs/` gives
+   `documentation`;
+3. the first word of the title (after any `[prefix]` or `Scope:`);
+4. the first word of the branch name after its prefix, so `claude/fix-labels`
+   counts as "fix".
+
+The words each type knows include:
 
 - `bug`: "Fix", "Bug", "Hotfix", "Repair", "Resolve", "Prevent"…
 - `enhancement`: "Add", "Feat", "Improve", "Update", "Restyle", "Give", "Polish", "Tweak"…
@@ -81,14 +92,16 @@ title (after any `[prefix]`, `Scope:` or conventional `fix(scope):` prefix):
 
 Word endings don't matter: "Fixes", "Fixed" and "Fixing" all count as "Fix".
 
-When the title doesn't say, a PR that only changes Markdown gets
+When none of those say, a PR that only changes Markdown gets
 `documentation`, and one that only changes CI, dotfiles or package manifests
 gets `maintenance`. Anything else gets `needs-triage`, so no PR is left
-unlabeled; that label is dropped once the title (edited or not) gives a type.
+unlabeled; that label is dropped once a type is known.
 It also adds `github_actions` when `.github/workflows/` changes,
 `dependencies` when `package.json` or `package-lock.json` changes,
 `documentation` when a Markdown file changes, and `accessibility` when the
-title mentions accessibility. Labels are only added, so labels set by hand
+title mentions accessibility or the branch starts with `a11y/`. A
+`dependabot/…`, `renovate/…` or `deps/…` branch adds `dependencies`, and
+`dependabot/github_actions/…` adds `github_actions`. Labels are only added, so labels set by hand
 stay. The rules live in `.github/scripts/label-pr.sh`.
 
 It skips Dependabot and fork pull requests, which get a read-only token.

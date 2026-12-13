@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Labels one pull request from its title and the files it changes.
+# Labels one pull request from its title, its head branch and the files it
+# changes, and assigns the repository owner.
 #
 #   GH_REPO=owner/repo PR=123 .github/scripts/label-pr.sh
 #
 # Every PR gets one type label (bug, enhancement, maintenance or
-# documentation), plus area labels for what it touches. If neither the title
-# nor the files settle the type, it gets needs-triage instead, so no PR is
-# ever left unlabeled. Labels are only added, never removed, except
+# documentation), plus area labels for what it touches. If neither the title,
+# the branch nor the files settle the type, it gets needs-triage instead, so
+# no PR is ever left unlabeled. Labels are only added, never removed, except
 # needs-triage once a type is known. Set DRY_RUN=1 to print without writing.
 set -euo pipefail
 
@@ -14,6 +15,8 @@ set -euo pipefail
 
 pr=$(gh api "repos/$GH_REPO/pulls/$PR")
 TITLE=$(jq -r .title <<<"$pr")
+HEAD_REF=$(jq -r .head.ref <<<"$pr")
+OWNER=$(jq -r .base.repo.owner.login <<<"$pr")
 current=$(jq -r '.labels[].name' <<<"$pr")
 files=$(gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100&page=1" --jq '.[].filename')
 for page in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
@@ -33,6 +36,17 @@ add() { labels+=("$@"); }
 has '^\.github/workflows/' && add github_actions
 has '(^|/)package(-lock)?\.json$' && add dependencies
 has '\.md$' && add documentation
+
+# --- Area, from the head branch ---------------------------------------------
+# "dependabot/github_actions/…", "deps/…", "a11y/…" and the like.
+branch=${HEAD_REF,,}
+prefix=''
+[[ $branch == */* ]] && prefix=${branch%%/*}
+case $prefix in
+dependabot | renovate | deps | dep | dependencies) add dependencies ;;
+a11y | accessibility) add accessibility ;;
+esac
+[[ $branch =~ ^dependabot/github[_-]actions/ ]] && add github_actions
 
 # --- Type, from the title ---------------------------------------------------
 # Strip leading "[prefix]", "Scope:" and conventional "type(scope)!:" parts,
@@ -97,13 +111,34 @@ type_of_word() {
   done
 }
 
-type=''
-# A conventional prefix ("fix:", "chore(ci):") decides; a plain "Site:" scope
-# is not a type, so then the first word of the rest decides.
-[[ -n $conv ]] && type=$(type_of "$conv")
-[[ -z $type ]] && type=$(type_of_word "$word")
+# The type a head branch's prefix names: "fix/…", "feat/…", "chore/…",
+# "docs/…", and GitHub's own "revert-123-…" branches.
+branch_type() {
+  case $prefix in
+  fix | bugfix | hotfix | bug) echo bug ;;
+  feat | feature | features | enhancement) echo enhancement ;;
+  chore | refactor | ci | build | maint | maintenance | cleanup | revert | \
+    dependabot | renovate | deps | dep | dependencies) echo maintenance ;;
+  docs | doc | documentation) echo documentation ;;
+  *)
+    if [[ $branch == revert-* ]]; then echo maintenance; fi
+    ;;
+  esac
+}
+# The first word after the prefix: "claude/fix-labels" -> "fix".
+slug=${branch##*/}
+slug_word=$(grep -Eo '^[a-z]+' <<<"$slug" || true)
 
-# --- Type, from the files, when the title did not say -----------------------
+type=''
+# In order: a conventional title prefix ("fix:", "chore(ci):"), the branch
+# prefix ("fix/…"), the title's first word (a plain "Site:" scope is skipped),
+# then the first word of the branch name after its prefix.
+[[ -n $conv ]] && type=$(type_of "$conv")
+[[ -z $type ]] && type=$(branch_type)
+[[ -z $type ]] && type=$(type_of_word "$word")
+[[ -z $type && -n $slug_word ]] && type=$(type_of_word "$slug_word")
+
+# --- Type, from the files, when the title and branch did not say ------------
 if [[ -z $type ]]; then
   if only '\.md$'; then
     type=documentation
@@ -125,7 +160,8 @@ fi
 # --- Apply --------------------------------------------------------------------
 existing=$(gh api "repos/$GH_REPO/labels?per_page=100" --jq '.[].name')
 args=()
-for l in $(printf '%s\n' "${labels[@]}" | sort -u); do
+mapfile -t labels < <(printf '%s\n' "${labels[@]}" | sort -u)
+for l in "${labels[@]}"; do
   if grep -Fxq "$l" <<<"$existing"; then
     args+=(-f "labels[]=$l")
   else
@@ -133,7 +169,7 @@ for l in $(printf '%s\n' "${labels[@]}" | sort -u); do
   fi
 done
 
-echo "PR #$PR \"$TITLE\" -> ${labels[*]:-(none)}"
+echo "PR #$PR \"$TITLE\" ($HEAD_REF) -> ${labels[*]:-(none)}; assign $OWNER"
 [[ -n ${DRY_RUN:-} ]] && exit 0
 
 if ((${#args[@]})); then
@@ -143,3 +179,9 @@ fi
 if [[ -n $type ]] && grep -Fxq needs-triage <<<"$current"; then
   gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/needs-triage" --silent
 fi
+
+# --- Assign the repository owner ----------------------------------------------
+# An organization can't be assigned, so a failure here only warns.
+gh api -X POST "repos/$GH_REPO/issues/$PR/assignees" -f "assignees[]=$OWNER" \
+  --jq '"assignees: " + ([.assignees[].login] | join(", "))' ||
+  echo "::warning::could not assign $OWNER"
