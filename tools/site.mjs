@@ -143,10 +143,16 @@ function permissions(entries) {
   return [...byLabel.values()];
 }
 
-// @require URLs -> "name version" (cdnjs, jsDelivr, unpkg), else the host.
+// Everything a script fetches from elsewhere: @require code and @resource
+// files ("@resource NAME URL"). Grouped as "name version" (cdnjs, jsDelivr,
+// unpkg), else by host, keeping every URL so the chip's title lists them all.
 function libraries(entries) {
+  const urls = [
+    ...values(entries, 'require'),
+    ...values(entries, 'resource').map((v) => v.split(/\s+/).pop()),
+  ].filter(Boolean);
   const out = new Map();
-  for (const url of values(entries, 'require')) {
+  for (const url of urls) {
     let label;
     const cdnjs = url.match(/\/ajax\/libs\/([^/]+)\/([^/]+)\//);
     const npm = url.match(
@@ -154,10 +160,18 @@ function libraries(entries) {
     );
     if (cdnjs) label = `${cdnjs[1]} ${cdnjs[2]}`;
     else if (npm) label = `${npm[1]} ${npm[2]}`;
-    else label = new URL(url).hostname;
-    out.set(label, url);
+    else {
+      try {
+        label = new URL(url).hostname;
+      } catch {
+        label = url;
+      }
+    }
+    const list = out.get(label) ?? [];
+    if (!list.includes(url)) list.push(url);
+    out.set(label, list);
   }
-  return [...out].map(([label, url]) => ({ label, url }));
+  return [...out].map(([label, list]) => ({ label, urls: list }));
 }
 
 const TIMING = {
@@ -313,7 +327,15 @@ function specRows(s, { full = false } = {}) {
   if (s.libraries.length) {
     rows.push([
       'Loads',
-      s.libraries.map((l) => chip(l.label, '', l.url)).join(''),
+      s.libraries
+        .map((l) =>
+          chip(
+            l.urls.length > 1 ? `${l.label} · ${l.urls.length} files` : l.label,
+            '',
+            l.urls.join('\n'),
+          ),
+        )
+        .join(''),
     ]);
   }
   if (s.timing)
