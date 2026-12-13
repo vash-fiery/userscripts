@@ -53,19 +53,23 @@ word=$(grep -Eo '^[A-Za-z-]+' <<<"$t" | tr '[:upper:]' '[:lower:]' || true)
 
 type_of() {
   case $1 in
-    fix | fixes | fixed | bug | bugfix | hotfix | repair | correct | resolve | patch)
-      echo bug ;;
-    feat | feature | add | adds | new | implement | support | restyle | redesign | \
-      improve | update | list | show | enable | allow | make | introduce | expose | \
-      extend | enhance | optimize | optimise | speed | fingerprint | build | create | \
-      let | upgrade | scaffold | publish | display | style)
-      echo enhancement ;;
-    chore | refactor | remove | delete | drop | clean | cleanup | tidy | rename | move | \
-      revert | bump | format | lint | simplify | deprecate | disable | ci | test | tests | \
-      perf | reorganize | reorganise | migrate | pin | unpin)
-      echo maintenance ;;
-    docs | doc | document | readme)
-      echo documentation ;;
+  fix | fixes | fixed | bug | bugfix | hotfix | repair | correct | resolve | patch)
+    echo bug
+    ;;
+  feat | feature | add | adds | new | implement | support | restyle | redesign | \
+    improve | update | list | show | enable | allow | make | introduce | expose | \
+    extend | enhance | optimize | optimise | speed | fingerprint | build | create | \
+    let | upgrade | scaffold | publish | display | style)
+    echo enhancement
+    ;;
+  chore | refactor | remove | delete | drop | clean | cleanup | tidy | rename | move | \
+    revert | bump | format | lint | simplify | deprecate | disable | ci | test | tests | \
+    perf | reorganize | reorganise | migrate | pin | unpin)
+    echo maintenance
+    ;;
+  docs | doc | document | readme)
+    echo documentation
+    ;;
   esac
 }
 
