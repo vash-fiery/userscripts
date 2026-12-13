@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Labels one pull request from its title, its head branch and the files it
-# changes, adds a "bot: <name>" label when a bot opened it, and assigns the
+# changes, adds a label named after the bot that opened it, and assigns the
 # repository owner.
 #
 #   GH_REPO=owner/repo PR=123 .github/scripts/label-pr.sh
@@ -37,7 +37,7 @@ labels=()
 add() { labels+=("$@"); }
 
 # --- Area, from the files ---------------------------------------------------
-has '^\.github/workflows/' && add github_actions
+has '^\.github/workflows/' && add 'github actions'
 has '(^|/)package(-lock)?\.json$' && add dependencies
 has '\.md$' && add documentation
 
@@ -50,10 +50,10 @@ case $prefix in
 dependabot | renovate | deps | dep | dependencies) add dependencies ;;
 a11y | accessibility) add accessibility ;;
 esac
-[[ $branch =~ ^dependabot/github[_-]actions/ ]] && add github_actions
+[[ $branch =~ ^dependabot/github[_-]actions/ ]] && add 'github actions'
 
 # --- Bot, from who opened it ------------------------------------------------
-# A bot account ("dependabot[bot]" -> "bot: dependabot"), or Claude Code,
+# A bot account ("dependabot[bot]" -> "dependabot"), or Claude Code,
 # which opens PRs under the user's own account but signs the description
 # ("Generated with/by [Claude Code]") and names its branches "claude/…".
 bot=''
@@ -182,11 +182,11 @@ args=()
 mapfile -t labels < <(printf '%s\n' "${labels[@]}" | sort -u)
 for l in "${labels[@]}"; do
   # A bot label is made the first time that bot opens a PR.
-  if [[ $l == 'bot: '* && -z ${DRY_RUN:-} ]] && ! grep -Fxq "$l" <<<"$existing"; then
+  if [[ -n $bot && $l == "$bot" && -z ${DRY_RUN:-} ]] && ! grep -Fxq "$l" <<<"$existing"; then
     gh api -X POST "repos/$GH_REPO/labels" -f "name=$l" -f color=6f42c1 \
-      -f "description=Opened by ${l#bot: }" --silent && existing+=$'\n'"$l"
+      -f "description=Pull requests and issues opened by $l." --silent && existing+=$'\n'"$l"
   fi
-  if grep -Fxq "$l" <<<"$existing" || [[ $l == 'bot: '* && -n ${DRY_RUN:-} ]]; then
+  if grep -Fxq "$l" <<<"$existing" || [[ -n $bot && $l == "$bot" && -n ${DRY_RUN:-} ]]; then
     args+=(-f "labels[]=$l")
   else
     echo "::warning::label '$l' does not exist in $GH_REPO; skipped"
