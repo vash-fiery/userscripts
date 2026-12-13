@@ -64,7 +64,8 @@ type_of() {
     tweak | refine | adjust | tune | rework | change | set | apply | increase | \
     reduce | shrink | enlarge | align | center | centre | highlight | animate | \
     link | integrate | auto | assign | detect | preview | sort | filter | search | \
-    theme | bevel | darken | lighten | color | colour | widen | narrow | open)
+    theme | bevel | darken | lighten | color | colour | widen | narrow | open | \
+    recognize | recognise | teach | accept | match | cover | catch | understand)
     echo enhancement
     ;;
   chore | refactor | remove | delete | drop | clean | cleanup | tidy | rename | move | \
