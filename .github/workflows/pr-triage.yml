@@ -1,7 +1,7 @@
 # Assigns every pull request to the repository owner and labels it from its
-# title and the files it changes (see .github/scripts/label-pr.sh). Every PR
-# gets a type label, or needs-triage when the type can't be told. Labels are
-# only ever added, so labels set by hand are kept.
+# title, head branch and the files it changes (see .github/scripts/label-pr.sh).
+# Every PR gets a type label, or needs-triage when the type can't be told.
+# Labels are only ever added, so labels set by hand are kept.
 #
 # Dependabot PRs get their assignee and labels from .github/dependabot.yml;
 # on those (and on fork PRs) GitHub hands this workflow a read-only token,
@@ -28,14 +28,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
-      ASSIGNEE: vash-fiery
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: Label
+      - name: Label and assign
         run: .github/scripts/label-pr.sh
-      - name: Assign
-        run: |
-          gh api -X POST "repos/$GH_REPO/issues/$PR/assignees" -f "assignees[]=$ASSIGNEE" --jq '"assignees: " + ([.assignees[].login] | join(", "))'

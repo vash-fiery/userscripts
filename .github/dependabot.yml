@@ -13,7 +13,8 @@ updates:
       - 'vash-fiery'
     labels:
       - 'dependencies'
-      - 'github_actions'
+      - 'github actions'
+      - 'dependabot'
     schedule:
       interval: 'daily'
     groups:
@@ -29,6 +30,8 @@ updates:
       - 'vash-fiery'
     labels:
       - 'dependencies'
+      - 'dependabot'
+      - 'npm'
     schedule:
       interval: 'daily'
     groups:
