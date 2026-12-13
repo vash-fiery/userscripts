@@ -31,6 +31,7 @@ updates:
     labels:
       - 'dependencies'
       - 'dependabot'
+      - 'npm'
     schedule:
       interval: 'daily'
     groups:
