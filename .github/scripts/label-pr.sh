@@ -65,7 +65,7 @@ elif [[ $BODY =~ Generated\ (with|by)\ \[Claude\ Code\] || $BODY == *claude.ai/c
 fi
 bot=${bot,,}
 bot=${bot//[^a-z0-9-]/-}
-[[ -n $bot ]] && add "bot: $bot"
+[[ -n $bot ]] && add "$bot"
 
 # --- Type, from the title ---------------------------------------------------
 # Strip leading "[prefix]", "Scope:" and conventional "type(scope)!:" parts,
