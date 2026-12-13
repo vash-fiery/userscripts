@@ -19,9 +19,9 @@ permissions:
 jobs:
   triage:
     name: Assign and label
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    # if: >-
+    #  github.actor != 'dependabot[bot]' &&
+    #  github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
