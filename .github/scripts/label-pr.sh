@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Labels one pull request from its title, its head branch and the files it
-# changes, and assigns the repository owner.
+# changes, adds a "bot: <name>" label when a bot opened it, and assigns the
+# repository owner.
 #
 #   GH_REPO=owner/repo PR=123 .github/scripts/label-pr.sh
 #
@@ -17,6 +18,9 @@ pr=$(gh api "repos/$GH_REPO/pulls/$PR")
 TITLE=$(jq -r .title <<<"$pr")
 HEAD_REF=$(jq -r .head.ref <<<"$pr")
 OWNER=$(jq -r .base.repo.owner.login <<<"$pr")
+AUTHOR=$(jq -r .user.login <<<"$pr")
+AUTHOR_TYPE=$(jq -r .user.type <<<"$pr")
+BODY=$(jq -r '.body // ""' <<<"$pr")
 current=$(jq -r '.labels[].name' <<<"$pr")
 files=$(gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100&page=1" --jq '.[].filename')
 for page in 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
@@ -47,6 +51,21 @@ dependabot | renovate | deps | dep | dependencies) add dependencies ;;
 a11y | accessibility) add accessibility ;;
 esac
 [[ $branch =~ ^dependabot/github[_-]actions/ ]] && add github_actions
+
+# --- Bot, from who opened it ------------------------------------------------
+# A bot account ("dependabot[bot]" -> "bot: dependabot"), or Claude Code,
+# which opens PRs under the user's own account but signs the description
+# ("Generated with/by [Claude Code]") and names its branches "claude/…".
+bot=''
+if [[ $AUTHOR_TYPE == Bot || $AUTHOR == *'[bot]' ]]; then
+  bot=${AUTHOR%\[bot\]}
+elif [[ $BODY =~ Generated\ (with|by)\ \[Claude\ Code\] || $BODY == *claude.ai/code* ||
+  $HEAD_REF == claude/* ]]; then
+  bot=claude
+fi
+bot=${bot,,}
+bot=${bot//[^a-z0-9-]/-}
+[[ -n $bot ]] && add "bot: $bot"
 
 # --- Type, from the title ---------------------------------------------------
 # Strip leading "[prefix]", "Scope:" and conventional "type(scope)!:" parts,
@@ -162,7 +181,12 @@ existing=$(gh api "repos/$GH_REPO/labels?per_page=100" --jq '.[].name')
 args=()
 mapfile -t labels < <(printf '%s\n' "${labels[@]}" | sort -u)
 for l in "${labels[@]}"; do
-  if grep -Fxq "$l" <<<"$existing"; then
+  # A bot label is made the first time that bot opens a PR.
+  if [[ $l == 'bot: '* && -z ${DRY_RUN:-} ]] && ! grep -Fxq "$l" <<<"$existing"; then
+    gh api -X POST "repos/$GH_REPO/labels" -f "name=$l" -f color=6f42c1 \
+      -f "description=Opened by ${l#bot: }" --silent && existing+=$'\n'"$l"
+  fi
+  if grep -Fxq "$l" <<<"$existing" || [[ $l == 'bot: '* && -n ${DRY_RUN:-} ]]; then
     args+=(-f "labels[]=$l")
   else
     echo "::warning::label '$l' does not exist in $GH_REPO; skipped"

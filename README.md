@@ -101,12 +101,15 @@ It also adds `github_actions` when `.github/workflows/` changes,
 `documentation` when a Markdown file changes, and `accessibility` when the
 title mentions accessibility or the branch starts with `a11y/`. A
 `dependabot/…`, `renovate/…` or `deps/…` branch adds `dependencies`, and
-`dependabot/github_actions/…` adds `github_actions`. Labels are only added, so labels set by hand
+`dependabot/github_actions/…` adds `github_actions`. A PR opened by a bot gets
+`bot: <name>`, such as `bot: dependabot`; one opened by Claude Code (signed
+"Generated with/by Claude Code", or on a `claude/…` branch) gets
+`bot: claude`. A new bot's label is created the first time it opens a PR. Labels are only added, so labels set by hand
 stay. The rules live in `.github/scripts/label-pr.sh`.
 
 It skips Dependabot and fork pull requests, which get a read-only token.
-Dependabot assigns `vash-fiery` and labels its own pull requests through
-`.github/dependabot.yml`.
+Dependabot assigns `vash-fiery` and labels its own pull requests, including
+`bot: dependabot`, through `.github/dependabot.yml`.
 
 ## Website
 
