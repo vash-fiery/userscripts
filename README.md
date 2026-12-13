@@ -71,14 +71,23 @@ On `main`, the Pages workflow also publishes the [website](#website).
 Mention `@claude` in an issue or pull request comment to run the Claude Code
 workflow.
 
-PR triage only ever adds labels, so labels set by hand stay:
+PR triage gives every pull request one type label, from the first word of its
+title (after any `[prefix]`, `Scope:` or conventional `fix(scope):` prefix):
 
-- `github_actions` when `.github/workflows/` changes, `dependencies` when
-  `package.json` or `package-lock.json` changes, and `documentation` when a
-  Markdown file changes.
-- `bug` for titles starting with "Fix", and `enhancement` for titles starting
-  with "Add", "Feat", "Improve", "Update", "Restyle" and the like.
-  `accessibility` when the title mentions accessibility.
+- `bug`: "Fix", "Bug", "Hotfix", "Repair", "Resolve"…
+- `enhancement`: "Add", "Feat", "Improve", "Update", "Restyle", "List", "Allow"…
+- `maintenance`: "Remove", "Delete", "Refactor", "Chore", "Bump", "Rename"…
+- `documentation`: "Docs", "Document", "README"…
+
+When the title doesn't say, a PR that only changes Markdown gets
+`documentation`, and one that only changes CI, dotfiles or package manifests
+gets `maintenance`. Anything else gets `needs-triage`, so no PR is left
+unlabeled; that label is dropped once the title (edited or not) gives a type.
+It also adds `github_actions` when `.github/workflows/` changes,
+`dependencies` when `package.json` or `package-lock.json` changes,
+`documentation` when a Markdown file changes, and `accessibility` when the
+title mentions accessibility. Labels are only added, so labels set by hand
+stay. The rules live in `.github/scripts/label-pr.sh`.
 
 It skips Dependabot and fork pull requests, which get a read-only token.
 Dependabot assigns `vash-fiery` and labels its own pull requests through

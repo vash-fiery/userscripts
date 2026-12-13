@@ -1,6 +1,7 @@
-# Assigns every pull request to the repository owner and labels it from the
-# files it changes and its title. Labels are only ever added, so labels set
-# by hand are kept.
+# Assigns every pull request to the repository owner and labels it from its
+# title and the files it changes (see .github/scripts/label-pr.sh). Every PR
+# gets a type label, or needs-triage when the type can't be told. Labels are
+# only ever added, so labels set by hand are kept.
 #
 # Dependabot PRs get their assignee and labels from .github/dependabot.yml;
 # on those (and on fork PRs) GitHub hands this workflow a read-only token,
@@ -9,7 +10,7 @@ name: PR triage
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
+    types: [opened, reopened, ready_for_review, synchronize, edited]
 
 permissions:
   contents: read
@@ -19,44 +20,22 @@ permissions:
 jobs:
   triage:
     name: Assign and label
-    # if: >-
-    #  github.actor != 'dependabot[bot]' &&
-    #  github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
-      TITLE: ${{ github.event.pull_request.title }}
       ASSIGNEE: vash-fiery
     steps:
-      - name: Assign and label
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Label
+        run: .github/scripts/label-pr.sh
+      - name: Assign
         run: |
-          set -euo pipefail
-          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
-          has() { grep -Eq "$1" <<<"$files"; }
-
-          labels=()
-          has '^\.github/workflows/' && labels+=(github_actions)
-          has '(^|/)package(-lock)?\.json$' && labels+=(dependencies)
-          has '\.md$' && labels+=(documentation)
-
-          # Intent from the title, ignoring a leading "[prefix]".
-          title=$(sed -E 's/^\[[^]]*\][[:space:]]*//' <<<"$TITLE")
-          if grep -Eiq '^(fix|bug|hotfix|repair|correct)\b' <<<"$title"; then
-            labels+=(bug)
-          elif grep -Eiq '^(add|feat|feature|new|implement|support|restyle|redesign|improve|update)\b' <<<"$title"; then
-            labels+=(enhancement)
-          fi
-          grep -Eiq '\b(a11y|accessib)' <<<"$title" && labels+=(accessibility)
-
-          # Only use labels that exist, so a typo here can't create one.
-          existing=$(gh api --paginate "repos/$GH_REPO/labels?per_page=100" --jq '.[].name')
-          args=()
-          for l in "${labels[@]}"; do
-            grep -Fxq "$l" <<<"$existing" && args+=(-f "labels[]=$l")
-          done
-          if ((${#args[@]})); then
-            gh api -X POST "repos/$GH_REPO/issues/$PR/labels" "${args[@]}" --jq '"labels: " + ([.[].name] | join(", "))'
-          fi
           gh api -X POST "repos/$GH_REPO/issues/$PR/assignees" -f "assignees[]=$ASSIGNEE" --jq '"assignees: " + ([.assignees[].login] | join(", "))'
