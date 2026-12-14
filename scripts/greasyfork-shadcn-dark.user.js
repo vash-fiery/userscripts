@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Greasy Fork — shadcn/ui Dark
 // @namespace   https://vashfx.org/userscripts
-// @version     1.1.2
+// @version     1.1.3
 // @description A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author      Vash Fiery (VashFX)
 // @match       https://greasyfork.org/*
@@ -260,7 +260,7 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--shadow-sm) !important; transform: none !important;
   transition: background-color .15s, color .15s, opacity .15s;
 }
-input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):hover,
+input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover { background: hsl(var(--accent)) !important; }
 /* primary */
 form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit],
@@ -507,7 +507,7 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--bevel-raised) !important;
   transition: transform .08s ease, box-shadow .08s ease, filter .15s !important;
 }
-input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):hover,
+input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: brightness(1.12); }
 input[type=submit]:active, input[type=button]:active, button:not(.modal__close):active,
 .list-option-button:active, .modal__btn:active, .external-login:active, .mobile-nav-opener:active,
@@ -580,7 +580,8 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
 @media (hover: none) {
   .script-list li:not(.ad-entry):hover { background: transparent; }
   .script-list li:not(.ad-entry):active { background: hsl(var(--accent) / 0.45); }
-  input[type=submit]:hover, button:hover, .list-option-button:hover { filter: none; }
+  input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
+  .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: none; }
 }
 
 @media screen and (max-width: 800px) {
@@ -757,10 +758,18 @@ border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}#gf-sha
       meta.remove();
     }
   }
+  var moves = 0;
+  var movesSince = 0;
   function keepLast() {
     const el = document.getElementById(STYLE_ID);
-    if (el && document.head && el !== document.head.lastElementChild)
-      document.head.appendChild(el);
+    if (!el || !document.head || el === document.head.lastElementChild) return;
+    const now = Date.now();
+    if (now - movesSince > 1e3) {
+      moves = 0;
+      movesSince = now;
+    }
+    if (++moves > 20) return;
+    document.head.appendChild(el);
   }
   var ICON_MOON =
     '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Greasy Fork — shadcn/ui Dark
 // @namespace    https://vashfx.org/userscripts
-// @version      1.1.2
+// @version      1.1.3
 // @description  A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author       Vash Fiery (VashFX)
 // @match        https://greasyfork.org/*
@@ -265,7 +265,7 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--shadow-sm) !important; transform: none !important;
   transition: background-color .15s, color .15s, opacity .15s;
 }
-input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):hover,
+input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover { background: hsl(var(--accent)) !important; }
 /* primary */
 form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit],
@@ -512,7 +512,7 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--bevel-raised) !important;
   transition: transform .08s ease, box-shadow .08s ease, filter .15s !important;
 }
-input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):hover,
+input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: brightness(1.12); }
 input[type=submit]:active, input[type=button]:active, button:not(.modal__close):active,
 .list-option-button:active, .modal__btn:active, .external-login:active, .mobile-nav-opener:active,
@@ -585,7 +585,8 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
 @media (hover: none) {
   .script-list li:not(.ad-entry):hover { background: transparent; }
   .script-list li:not(.ad-entry):active { background: hsl(var(--accent) / 0.45); }
-  input[type=submit]:hover, button:hover, .list-option-button:hover { filter: none; }
+  input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
+  .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: none; }
 }
 
 @media screen and (max-width: 800px) {
@@ -767,10 +768,20 @@ function applyStyle(enabled) {
 }
 
 // Keep our <style> last in <head> so it wins over the site's stylesheet.
+// Capped per second: another extension that also keeps its style last would
+// otherwise trade places with ours forever.
+let moves = 0;
+let movesSince = 0;
 function keepLast() {
   const el = document.getElementById(STYLE_ID);
-  if (el && document.head && el !== document.head.lastElementChild)
-    document.head.appendChild(el);
+  if (!el || !document.head || el === document.head.lastElementChild) return;
+  const now = Date.now();
+  if (now - movesSince > 1000) {
+    moves = 0;
+    movesSince = now;
+  }
+  if (++moves > 20) return;
+  document.head.appendChild(el);
 }
 
 const ICON_MOON =
