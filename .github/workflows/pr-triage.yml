@@ -1,7 +1,9 @@
 # Assigns every pull request to the repository owner and labels it from its
 # title, head branch and the files it changes (see .github/scripts/label-pr.sh).
 # Every PR gets a type label, or needs-triage when the type can't be told.
-# Labels are only ever added, so labels set by hand are kept.
+# Labels are only ever added, so labels set by hand are kept. It then strips
+# any Claude Code attribution footer from the description
+# (see .github/scripts/strip-footer.sh).
 #
 # Dependabot PRs get their assignee and labels from .github/dependabot.yml;
 # on those (and on fork PRs) GitHub hands this workflow a read-only token,
@@ -35,3 +37,6 @@ jobs:
           persist-credentials: false
       - name: Label and assign
         run: .github/scripts/label-pr.sh
+      # After labeling, which reads the footer to tell a Claude Code PR.
+      - name: Strip Claude Code footer
+        run: .github/scripts/strip-footer.sh

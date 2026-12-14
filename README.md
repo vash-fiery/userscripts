@@ -107,6 +107,10 @@ a label named after it, such as `dependabot`; one opened by Claude Code (signed
 `claude`. A new bot's label is created the first time it opens a PR. Labels are only added, so labels set by hand
 stay. The rules live in `.github/scripts/label-pr.sh`.
 
+PR triage also removes a Claude Code attribution footer ("Generated with/by
+Claude Code" and claude.ai session links) from a pull request's description,
+using `.github/scripts/strip-footer.sh`, so it never reaches a squash commit.
+
 It skips Dependabot and fork pull requests, which get a read-only token.
 Dependabot assigns `vash-fiery` and labels its own pull requests, including
 `dependabot`, through `.github/dependabot.yml`.
