@@ -8,3 +8,6 @@
 - Don't put claude.ai session URLs (`https://claude.ai/code/session_…`) in
   pull requests, comments or commit messages; leave out the `Claude-Session:`
   commit trailer.
+- Don't add a `Co-Authored-By: Claude …` trailer to commit messages.
+- If a tool appends a Claude Code footer to a pull request description anyway,
+  the PR triage workflow removes it (`.github/scripts/strip-footer.sh`).
