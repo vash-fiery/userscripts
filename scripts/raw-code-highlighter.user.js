@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.1.0
+// @version     1.1.1
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -171,11 +171,13 @@
         });
       }
     } catch (e) {}
-    const setHTML = (el2, html) => {
+    const setHTML = (node, html, fallbackText) => {
       try {
-        el2.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+        node.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+        return true;
       } catch (e) {
-        el2.textContent = el2.textContent;
+        if (fallbackText != null) node.textContent = fallbackText;
+        return false;
       }
     };
     const escapeHTML = (s) =>
@@ -279,16 +281,38 @@
       }
       return null;
     }
-    async function copyText(text) {
+    function execCopy(text) {
+      const ta = el('textarea', { value: text, readOnly: true });
+      ta.style.cssText =
+        'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px';
+      document.body.appendChild(ta);
+      let ok = false;
       try {
-        await navigator.clipboard.writeText(text);
-        return true;
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
       } catch (e) {}
+      ta.remove();
+      return ok;
+    }
+    function gmCopy(text) {
       try {
         GM_setClipboard(text, 'text');
         return true;
-      } catch (e) {}
-      return false;
+      } catch (e) {
+        return false;
+      }
+    }
+    async function copyText(text) {
+      if (window.isSecureContext && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {
+          return gmCopy(text);
+        }
+      }
+      return execCopy(text) || gmCopy(text);
     }
     function findRawPre() {
       const body = document.body;
@@ -398,11 +422,13 @@
       document.body.prepend(bar);
       srcPre.after(view);
       bBeautify.disabled = !canBeautify;
+      let beautifyFailed = false;
       function currentText() {
         if (state.beautify) {
           if (!('b' in cache)) cache.b = beautify(original, lang);
           if (cache.b) return cache.b;
           state.beautify = false;
+          beautifyFailed = true;
           bBeautify.disabled = true;
         }
         return original;
@@ -439,16 +465,16 @@
         });
       }
       function render() {
-        const text = currentText();
-        const key = text === original ? 'o' : 'b';
         langLabel.firstChild &&
           langLabel.firstChild.nodeType === 3 &&
           langLabel.firstChild.remove();
         langLabel.insertBefore(document.createTextNode('Highlighting…'), meta);
         requestAnimationFrame(() =>
           setTimeout(() => {
+            const text = currentText();
+            const key = text === original ? 'o' : 'b';
             const h = highlight(text, key);
-            setHTML(code, h.html);
+            setHTML(code, h.html, text);
             gutter.textContent = h.gutter;
             const name = lang
               ? hljs.getLanguage(lang).name || lang
@@ -488,7 +514,7 @@
         srcPre.style.display = state.raw ? '' : 'none';
         view.style.display = state.raw ? 'none' : '';
         bRaw.setAttribute('aria-pressed', String(state.raw));
-        bBeautify.disabled = state.raw || !canBeautify;
+        bBeautify.disabled = state.raw || !canBeautify || beautifyFailed;
         bWrap.disabled = state.raw;
       });
       GM_registerMenuCommand(
@@ -501,20 +527,34 @@
       );
       render();
     }
-    function highlightPageBlocks(root = document) {
+    const lastSeen = /* @__PURE__ */ new WeakMap();
+    let retryTimer = null;
+    function highlightPageBlocks(root = document, { auto = false } = {}) {
       injectTheme();
       let count = 0;
+      let waiting = false;
       root.querySelectorAll('pre code, pre').forEach((node) => {
         if (node.dataset.rch !== void 0) return;
-        node.dataset.rch = 'skip';
         if (node.tagName === 'PRE' && node.querySelector('code')) return;
+        if (node.isContentEditable || node.closest('textarea')) return;
         if (
           node.classList.contains('hljs') ||
           node.querySelector('span[class]')
-        )
+        ) {
+          node.dataset.rch = 'skip';
           return;
+        }
         const text = node.textContent;
-        if (!text.trim() || text.length > 2e5) return;
+        if (!text.trim()) return;
+        if (text.length > 2e5) {
+          node.dataset.rch = 'skip';
+          return;
+        }
+        if (auto && lastSeen.get(node) !== text) {
+          lastSeen.set(node, text);
+          waiting = true;
+          return;
+        }
         const hint = (
           (node.className || '') +
           ' ' +
@@ -525,23 +565,53 @@
             ? hint[1].toLowerCase()
             : null;
         try {
-          const r = hinted
-            ? hljs.highlight(text, { language: hinted, ignoreIllegals: true })
-            : hljs.highlightAuto(text, AUTO_LANGS);
-          setHTML(node, r.value);
+          const lang =
+            hinted ||
+            hljs.highlightAuto(text.slice(0, 2e4), AUTO_LANGS).language ||
+            '';
+          const html = lang
+            ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
+                .value
+            : escapeHTML(text);
+          node.dataset.rch = lang || 'plain';
+          if (!setHTML(node, html)) {
+            node.dataset.rch = 'skip';
+            return;
+          }
           node.classList.add('hljs');
-          node.dataset.rch = r.language || 'plain';
           count++;
-        } catch (e) {}
+        } catch (e) {
+          node.dataset.rch = 'skip';
+        }
       });
+      if (waiting) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(
+          () => highlightPageBlocks(root, { auto: true }),
+          800,
+        );
+      }
       return count;
     }
     function watchPage() {
-      let timer;
+      let timer = null;
+      let first = 0;
       new MutationObserver(() => {
+        const now = Date.now();
+        if (timer === null) first = now;
         clearTimeout(timer);
-        timer = setTimeout(() => highlightPageBlocks(), 400);
-      }).observe(document.body, { childList: true, subtree: true });
+        timer = setTimeout(
+          () => {
+            timer = null;
+            highlightPageBlocks(document, { auto: true });
+          },
+          now - first > 2e3 ? 0 : 400,
+        );
+      }).observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
     }
     const rawPre = findRawPre();
     if (rawPre) {
@@ -552,7 +622,7 @@
     const autoSites = pref('autoSites', []);
     const isAuto = autoSites.includes(host);
     if (isAuto && document.body) {
-      highlightPageBlocks();
+      highlightPageBlocks(document, { auto: true });
       watchPage();
     }
     GM_registerMenuCommand('Highlight code blocks on this page', () => {
