@@ -101,7 +101,7 @@ type_of() {
     recognize | recognise | teach | accept | match | cover | catch | understand)
     echo enhancement
     ;;
-  chore | refactor | remove | delete | drop | clean | cleanup | tidy | rename | move | \
+  chore | refactor | remove | strip | delete | drop | clean | cleanup | tidy | rename | move | \
     revert | bump | format | lint | simplify | deprecate | disable | ci | test | \
     perf | reorganize | reorganise | migrate | pin | unpin | replace | switch | \
     use | split | merge | extract | consolidate | dedupe | prune | ignore | \
@@ -147,6 +147,13 @@ branch_type() {
 # The first word after the prefix: "claude/fix-labels" -> "fix".
 slug=${branch##*/}
 slug_word=$(grep -Eo '^[a-z]+' <<<"$slug" || true)
+
+# A scope of two or three words ("PR triage: …") hides the verb behind it.
+# Skip it, unless its own first word is a verb ("Fix stale icon: …").
+if [[ -z $(type_of_word "$word") && $t =~ ^[A-Za-z][A-Za-z0-9_./-]*([[:space:]]+[A-Za-z0-9_./-]+){1,2}:[[:space:]]+(.*)$ ]]; then
+  t=${BASH_REMATCH[2]}
+  word=$(grep -Eo '^[A-Za-z-]+' <<<"$t" | tr '[:upper:]' '[:lower:]' || true)
+fi
 
 type=''
 # In order: a conventional title prefix ("fix:", "chore(ci):"), the branch
