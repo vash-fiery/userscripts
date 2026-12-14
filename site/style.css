@@ -1,14 +1,14 @@
 /* Zinc surfaces after shadcn/ui, one red accent. System fonts only, so
    the site makes no requests to other origins. */
 :root {
-  --bg: #121215;
-  --bg-raised: #202025;
-  --bg-sunken: #0d0d10;
-  --line: #27272a;
-  --line-strong: #3f3f46;
+  --bg: #1a1a1f;
+  --bg-raised: #27272d;
+  --bg-sunken: #131317;
+  --line: #313138;
+  --line-strong: #4a4a53;
   --fg: #fafafa;
-  --fg-muted: #a1a1aa;
-  --fg-dim: #71717a;
+  --fg-muted: #b4b4bd;
+  --fg-dim: #8e8e98;
   /* --accent is for text and marks; --accent-solid fills buttons, where
      white text needs the darker red to stay readable. */
   --accent: #f87171;
@@ -21,7 +21,7 @@
   --ok: #4ade80;
   --warn: #fbbf24;
   /* Code colors */
-  --t-comment: #71717a;
+  --t-comment: #8e8e98;
   --t-keyword: #c084fc;
   --t-string: #86efac;
   --t-number: #fdba74;
