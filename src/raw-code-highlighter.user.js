@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Raw Code Highlighter
 // @namespace    https://vashfx.org/
-// @version      1.1.0
+// @version      1.1.1
 // @description  Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author       Vash Fiery
 // @license      GPL-3.0-or-later
@@ -182,12 +182,17 @@
     /* policy name taken or TT disallowed */
   }
 
-  const setHTML = (el, html) => {
+  // Returns false when the page's Trusted Types policy blocked the HTML. Then
+  // the node gets fallbackText as plain text, if given, so it never ends up
+  // empty.
+  const setHTML = (node, html, fallbackText) => {
     try {
-      el.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+      node.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+      return true;
     } catch (e) {
-      el.textContent = el.textContent;
-    } // Trusted Types blocked; leave plain
+      if (fallbackText != null) node.textContent = fallbackText;
+      return false;
+    }
   };
 
   const escapeHTML = (s) =>
@@ -310,20 +315,47 @@
     return null;
   }
 
-  async function copyText(text) {
+  // Copies with a method that reports whether it worked. GM_setClipboard is
+  // the last resort because it doesn't say when it fails.
+  function execCopy(text) {
+    const ta = el('textarea', { value: text, readOnly: true });
+    ta.style.cssText =
+      'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(text);
-      return true;
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
     } catch (e) {
-      /* fall through */
+      /* unsupported */
     }
+    ta.remove();
+    return ok;
+  }
+
+  function gmCopy(text) {
     try {
       GM_setClipboard(text, 'text');
       return true;
     } catch (e) {
-      /* ignore */
+      return false;
     }
-    return false;
+  }
+
+  // Call straight from a tap or click: Safari only allows copying during the
+  // user's gesture, so where the async Clipboard API isn't available (plain
+  // http pages) the synchronous copy runs first, before any await.
+  async function copyText(text) {
+    if (window.isSecureContext && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        return gmCopy(text);
+      }
+    }
+    return execCopy(text) || gmCopy(text);
   }
 
   // ---------------------------------------------------------------------------
@@ -452,6 +484,7 @@
     srcPre.after(view);
 
     bBeautify.disabled = !canBeautify;
+    let beautifyFailed = false;
 
     function currentText() {
       if (state.beautify) {
@@ -460,6 +493,7 @@
         // Beautify failed or its library didn't load: switch it off so the
         // button doesn't sit in a state it can't show.
         state.beautify = false;
+        beautifyFailed = true;
         bBeautify.disabled = true;
       }
       return original;
@@ -498,17 +532,19 @@
     }
 
     function render() {
-      const text = currentText();
-      const key = text === original ? 'o' : 'b';
       langLabel.firstChild &&
         langLabel.firstChild.nodeType === 3 &&
         langLabel.firstChild.remove();
       langLabel.insertBefore(document.createTextNode('Highlighting…'), meta);
 
+      // Beautify and highlight only after the label has painted: both can
+      // take seconds on a large file.
       requestAnimationFrame(() =>
         setTimeout(() => {
+          const text = currentText();
+          const key = text === original ? 'o' : 'b';
           const h = highlight(text, key);
-          setHTML(code, h.html);
+          setHTML(code, h.html, text);
           gutter.textContent = h.gutter;
 
           const name = lang
@@ -554,7 +590,7 @@
       srcPre.style.display = state.raw ? '' : 'none';
       view.style.display = state.raw ? 'none' : '';
       bRaw.setAttribute('aria-pressed', String(state.raw));
-      bBeautify.disabled = state.raw || !canBeautify;
+      bBeautify.disabled = state.raw || !canBeautify || beautifyFailed;
       bWrap.disabled = state.raw;
     });
 
@@ -573,18 +609,43 @@
   // ---------------------------------------------------------------------------
   // Code blocks on regular pages (opt-in per site, or on demand)
   // ---------------------------------------------------------------------------
-  function highlightPageBlocks(root = document) {
+  // Text each block had on the last auto pass, to wait until it settles.
+  const lastSeen = new WeakMap();
+  let retryTimer = null;
+
+  // auto: called by the page watcher. Then a block is only highlighted once
+  // its text is the same on two passes, so blocks that a page is still
+  // filling in (streamed answers, framework re-renders) are left alone until
+  // they are done.
+  function highlightPageBlocks(root = document, { auto = false } = {}) {
     injectTheme();
     let count = 0;
+    let waiting = false;
     root.querySelectorAll('pre code, pre').forEach((node) => {
-      if (node.dataset.rch !== undefined) return;
-      node.dataset.rch = 'skip';
+      if (node.dataset.rch !== undefined) return; // already decided
       if (node.tagName === 'PRE' && node.querySelector('code')) return;
-      if (node.classList.contains('hljs') || node.querySelector('span[class]'))
-        return; // site already highlights
+      // Never rewrite code the user is editing: the markup would end up in
+      // what they save.
+      if (node.isContentEditable || node.closest('textarea')) return;
+      if (
+        node.classList.contains('hljs') ||
+        node.querySelector('span[class]')
+      ) {
+        node.dataset.rch = 'skip'; // site already highlights
+        return;
+      }
 
       const text = node.textContent;
-      if (!text.trim() || text.length > 200000) return;
+      if (!text.trim()) return; // may be filled in later
+      if (text.length > 200000) {
+        node.dataset.rch = 'skip';
+        return;
+      }
+      if (auto && lastSeen.get(node) !== text) {
+        lastSeen.set(node, text);
+        waiting = true;
+        return;
+      }
 
       const hint = (
         (node.className || '') +
@@ -597,26 +658,57 @@
           : null;
 
       try {
-        const r = hinted
-          ? hljs.highlight(text, { language: hinted, ignoreIllegals: true })
-          : hljs.highlightAuto(text, AUTO_LANGS);
-        setHTML(node, r.value);
+        // Detect on a slice, then highlight once: highlightAuto on the
+        // whole block runs a full pass per candidate language.
+        const lang =
+          hinted ||
+          hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS).language ||
+          '';
+        const html = lang
+          ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
+          : escapeHTML(text);
+        node.dataset.rch = lang || 'plain';
+        if (!setHTML(node, html)) {
+          node.dataset.rch = 'skip'; // Trusted Types blocked it
+          return;
+        }
         node.classList.add('hljs');
-        node.dataset.rch = r.language || 'plain';
         count++;
       } catch (e) {
-        /* leave as-is */
+        node.dataset.rch = 'skip';
       }
     });
+    if (waiting) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(
+        () => highlightPageBlocks(root, { auto: true }),
+        800,
+      );
+    }
     return count;
   }
 
+  // Debounced, with a maximum wait so a page that never stops changing
+  // still gets highlighted.
   function watchPage() {
-    let timer;
+    let timer = null;
+    let first = 0;
     new MutationObserver(() => {
+      const now = Date.now();
+      if (timer === null) first = now;
       clearTimeout(timer);
-      timer = setTimeout(() => highlightPageBlocks(), 400);
-    }).observe(document.body, { childList: true, subtree: true });
+      timer = setTimeout(
+        () => {
+          timer = null;
+          highlightPageBlocks(document, { auto: true });
+        },
+        now - first > 2000 ? 0 : 400,
+      );
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -633,7 +725,7 @@
   const isAuto = autoSites.includes(host);
 
   if (isAuto && document.body) {
-    highlightPageBlocks();
+    highlightPageBlocks(document, { auto: true });
     watchPage();
   }
 
