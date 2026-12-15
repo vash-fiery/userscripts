@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Greasy Fork — shadcn/ui Dark
 // @namespace    https://vashfx.org/userscripts
-// @version      1.1.3
+// @version      1.1.4
 // @description  A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author       Vash Fiery (VashFX)
 // @match        https://greasyfork.org/*
@@ -142,7 +142,7 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; font-weight: 600; color: hsl(var(--fo
 hr { border: 0; border-top: 1px solid hsl(var(--border)); }
 
 a { color: hsl(var(--foreground)); text-decoration-color: hsl(var(--muted-foreground) / 0.5); text-underline-offset: 4px; transition: color .15s, text-decoration-color .15s; }
-a:hover { text-decoration-color: hsl(var(--foreground)); }
+@media (hover: hover) { a:hover { text-decoration-color: hsl(var(--foreground)); } }
 a:visited { color: hsl(var(--foreground) / 0.8); }
 :focus-visible { outline: 2px solid hsl(var(--ring)) !important; outline-offset: 2px !important; border-radius: calc(var(--radius) - 4px); }
 
@@ -169,7 +169,7 @@ a:visited { color: hsl(var(--foreground) / 0.8); }
   padding: 0.375rem 0.625rem; border-radius: calc(var(--radius) - 2px);
   transition: background-color .15s, color .15s;
 }
-#site-nav > nav > li > a:hover, #nav-user-info a:hover { color: hsl(var(--foreground)) !important; background: hsl(var(--accent)); }
+@media (hover: hover) { #site-nav > nav > li > a:hover, #nav-user-info a:hover { color: hsl(var(--foreground)) !important; background: hsl(var(--accent)); } }
 #site-nav > nav > li + li { margin-left: 0.125rem; }
 nav nav, #mobile-nav nav {
   background: hsl(var(--popover)) !important;
@@ -180,7 +180,7 @@ nav nav li a, #mobile-nav nav li > a {
   border-radius: calc(var(--radius) - 2px); font-size: 0.875rem;
   color: hsl(var(--foreground)) !important; text-decoration: none;
 }
-nav nav li a:hover, #mobile-nav nav li > a:hover { background: hsl(var(--accent)); }
+@media (hover: hover) { nav nav li a:hover, #mobile-nav nav li > a:hover { background: hsl(var(--accent)); } }
 #mobile-nav nav { font-size: 1.125rem; top: calc(100% + 8px); }
 .mobile-nav-opener { color: hsl(var(--foreground)); }
 .notification-widget { background: hsl(var(--brand)) !important; color: #fff !important; font-size: 0.7rem; font-weight: 600; }
@@ -201,10 +201,10 @@ figure { padding: 0.5rem; }
 /* script list rows */
 .script-list li:not(.ad-entry) { border-bottom: 1px solid hsl(var(--border)) !important; padding: 1rem 1.25rem !important; transition: background-color .15s; }
 .script-list li:not(.ad-entry):last-child { border-bottom: 0 !important; }
-.script-list li:not(.ad-entry):hover { background: hsl(var(--accent) / 0.45); }
+@media (hover: hover) { .script-list li:not(.ad-entry):hover { background: hsl(var(--accent) / 0.45); } }
 .script-list h2 { font-size: 1rem !important; font-weight: 600; letter-spacing: -0.01em; }
 .script-list h2 > a { text-decoration: none; }
-.script-list h2 > a:hover { text-decoration: underline; }
+@media (hover: hover) { .script-list h2 > a:hover { text-decoration: underline; } }
 .script-list .description { color: hsl(var(--muted-foreground)); font-size: 0.875rem !important; margin: 0.25rem 0 0.75rem !important; }
 .script-list dl, .inline-script-stats { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
 .inline-script-stats dt { color: hsl(var(--muted-foreground) / 0.8); font-weight: 500; }
@@ -229,7 +229,8 @@ a.discussion-title { font-weight: 500; }
 .tabs > * > * { padding: 0.5rem 0.75rem !important; font-size: 0.875rem; font-weight: 500; }
 .tabs a { color: hsl(var(--muted-foreground)) !important; border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0; }
 .tabs > :not(.current) a { margin-top: 0 !important; }
-.tabs > :not(.current) a:hover, .tabs > :not(.current) a:focus { background: hsl(var(--accent) / 0.6) !important; color: hsl(var(--foreground)) !important; box-shadow: none !important; }
+.tabs > :not(.current) a:focus { background: hsl(var(--accent) / 0.6) !important; color: hsl(var(--foreground)) !important; box-shadow: none !important; }
+@media (hover: hover) { .tabs > :not(.current) a:hover { background: hsl(var(--accent) / 0.6) !important; color: hsl(var(--foreground)) !important; box-shadow: none !important; } }
 .tabs .current {
   background: transparent !important; box-shadow: inset 0 -2px 0 hsl(var(--foreground)) !important;
   border-top: 0 !important; color: hsl(var(--foreground)); font-weight: 600;
@@ -238,7 +239,8 @@ a.discussion-title { font-weight: 500; }
 /* ---------- sidebar filters (shadcn nav list) ---------- */
 .list-option-group ul { padding: 0.25rem !important; overflow: hidden; }
 .list-option-group a { border-radius: calc(var(--radius) - 2px); padding: 0.375rem 0.75rem !important; color: hsl(var(--muted-foreground)); text-decoration: none; font-size: 0.875rem; }
-.list-option-group a:hover, .list-option-group a:focus { color: hsl(var(--foreground)); box-shadow: none !important; }
+.list-option-group a:focus { color: hsl(var(--foreground)); box-shadow: none !important; }
+@media (hover: hover) { .list-option-group a:hover { color: hsl(var(--foreground)); box-shadow: none !important; } }
 .list-option-group .list-current {
   border-left: 0 !important; margin: 0 !important; border-radius: calc(var(--radius) - 2px);
   padding: 0.375rem 0.75rem !important; color: hsl(var(--foreground)); font-weight: 600;
@@ -265,15 +267,19 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--shadow-sm) !important; transform: none !important;
   transition: background-color .15s, color .15s, opacity .15s;
 }
+@media (hover: hover) {
 input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover { background: hsl(var(--accent)) !important; }
+}
 /* primary */
 form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit],
 .edit-comment-form input[type=submit], form input[type=submit][name=commit] {
   background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; border-color: transparent !important;
 }
+@media (hover: hover) {
 form.new_user input[type=submit]:hover, .modal__accept:hover, .post-reply input[type=submit]:hover,
 form input[type=submit][name=commit]:hover { background: hsl(var(--primary) / 0.9) !important; }
+}
 .list-option-button { display: flex; height: auto; padding: 0.5rem 1rem; text-decoration: none; }
 .discussion-subscription-links button { color: hsl(var(--foreground)) !important; text-underline-offset: 4px; }
 
@@ -360,7 +366,7 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--foreground)); 
 .user-content table, .text-content table, table.log-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
 th, td { border-bottom: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; text-align: left; }
 th { color: hsl(var(--muted-foreground)); font-weight: 500; }
-tr:hover td { background: hsl(var(--muted) / 0.4); }
+@media (hover: hover) { tr:hover td { background: hsl(var(--muted) / 0.4); } }
 
 /* ---------- code ---------- */
 code, kbd, samp { font-family: var(--font-mono) !important; font-size: 0.85em; }
@@ -374,7 +380,7 @@ pre {
 .prettyprint ol.linenums { color: hsl(240 5% 40%); margin: 0; padding-left: 4em; }
 .prettyprint li.L0, .prettyprint li.L1, .prettyprint li.L2, .prettyprint li.L3, .prettyprint li.L4,
 .prettyprint li.L5, .prettyprint li.L6, .prettyprint li.L7, .prettyprint li.L8, .prettyprint li.L9 { background: transparent !important; list-style-type: decimal; }
-.prettyprint li:hover { background: hsl(var(--muted) / 0.45) !important; }
+@media (hover: hover) { .prettyprint li:hover { background: hsl(var(--muted) / 0.45) !important; } }
 /* zinc-friendly syntax palette (Tailwind 300/400 hues) */
 .prettyprint .pln { color: hsl(240 5% 84%) !important; }
 .prettyprint .str, .prettyprint .atv { color: hsl(142 69% 64%) !important; }
@@ -398,7 +404,7 @@ pre {
   border-radius: calc(var(--radius) - 2px) !important; text-decoration: none; font-weight: 500;
   color: hsl(var(--foreground)); border: 1px solid transparent;
 }
-.pagination > a[href]:hover, .pagy > a[href]:hover { background: hsl(var(--accent)) !important; }
+@media (hover: hover) { .pagination > a[href]:hover, .pagy > a[href]:hover { background: hsl(var(--accent)) !important; } }
 :is(.pagination, .pagy) .current { border-color: hsl(var(--input)) !important; background: hsl(var(--background)) !important; box-shadow: var(--shadow-sm); }
 
 /* ---------- modals (shadcn <Dialog>) ---------- */
@@ -408,13 +414,13 @@ pre {
 .modal__title { font-size: 1.125rem !important; font-weight: 600; color: hsl(var(--foreground)) !important; }
 .modal__content { color: hsl(var(--muted-foreground)); font-size: 0.875rem; }
 .modal__close { color: hsl(var(--muted-foreground)); opacity: .8; }
-.modal__close:hover { opacity: 1; }
+@media (hover: hover) { .modal__close:hover { opacity: 1; } }
 .modal__footer { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 /* ---------- misc ---------- */
 a.self-link, a.self-link:visited { color: hsl(var(--muted-foreground)) !important; opacity: .5; }
 .external-login { border: 1px solid hsl(var(--input)) !important; border-radius: calc(var(--radius) - 2px) !important; padding: 0.5rem 0.75rem 0.5rem 2rem !important; background-position: 0.6rem center !important; background-color: hsl(var(--background)) !important; color: hsl(var(--foreground)) !important; }
-.external-login:hover { background-color: hsl(var(--accent)) !important; }
+@media (hover: hover) { .external-login:hover { background-color: hsl(var(--accent)) !important; } }
 .qr-code { border-radius: var(--radius); }
 .highlight { background: hsl(45 93% 47% / 0.3) !important; color: inherit; border-radius: 2px; }
 .lum-lightbox { background: rgb(0 0 0 / 0.85) !important; }
@@ -433,7 +439,7 @@ footer, #site-footer { color: hsl(var(--muted-foreground)); }
   border: 1px solid hsl(var(--border)) !important; box-shadow: var(--shadow-lg) !important;
   opacity: 0.55; transition: opacity .15s;
 }
-#gf-shadcn-toggle:hover { opacity: 1; }
+@media (hover: hover) { #gf-shadcn-toggle:hover { opacity: 1; } }
 #gf-shadcn-toggle { border-radius: 9999px !important; }
 
 /* =====================================================================
@@ -512,8 +518,10 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
   box-shadow: var(--bevel-raised) !important;
   transition: transform .08s ease, box-shadow .08s ease, filter .15s !important;
 }
+@media (hover: hover) {
 input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: brightness(1.12); }
+}
 input[type=submit]:active, input[type=button]:active, button:not(.modal__close):active,
 .list-option-button:active, .modal__btn:active, .external-login:active, .mobile-nav-opener:active,
 .open-sidebar:active, #gf-shadcn-toggle:active, .install-link:active, .install-help-link:active,
@@ -582,11 +590,10 @@ pre, .code-container pre.prettyprint, #ace-editor.ace-tm {
 html { -webkit-tap-highlight-color: transparent; }
 a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-sidebar { touch-action: manipulation; }
 
+/* Hover styles above sit inside @media (hover: hover), so a tap on iPhone
+   doesn't leave them stuck on. Touch gets press feedback instead. */
 @media (hover: none) {
-  .script-list li:not(.ad-entry):hover { background: transparent; }
   .script-list li:not(.ad-entry):active { background: hsl(var(--accent) / 0.45); }
-  input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
-  .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: none; }
 }
 
 @media screen and (max-width: 800px) {
@@ -699,14 +706,6 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   .discussion-meta { font-size: 0.75rem; }
   .comment { padding: 0.875rem 1rem; }
 
-  /* forms: 16px stops iOS from zooming on focus */
-  input[type=text], input[type=email], input[type=password], input[type=search], input[type=url],
-  input[type=number], input:not([type]), select, textarea { font-size: 16px !important; min-height: 2.75rem; }
-  input[type=submit], input[type=button], button:not(.modal__close):not(.discussion-subscription-links button), .list-option-button { min-height: 2.75rem; font-size: 0.9375rem; }
-  #nav-user-info select, #nav-user-info input { font-size: 16px !important; }
-
-  /* pagination: tappable */
-  .pagination > a, .pagination > em, .pagination > span, .pagy > a { min-width: 2.75rem; height: 2.75rem; }
 
   /* code */
   pre, code { font-size: 0.75rem; }
@@ -724,12 +723,29 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   /* theme toggle clears the home indicator */
   #gf-shadcn-toggle { right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); width: 2.75rem; height: 2.75rem; opacity: 0.8; }
 }
+
+/* Touch sizing for narrow screens and for any touch screen, since an iPhone
+   in landscape is wider than 800px and gets the desktop layout. */
+@media screen and (max-width: 800px), (pointer: coarse) {
+  /* forms: 16px stops iOS from zooming on focus */
+  input[type=text], input[type=email], input[type=password], input[type=search], input[type=url],
+  input[type=number], input:not([type]), select, textarea { font-size: 16px !important; min-height: 2.75rem; }
+  input[type=submit], input[type=button], button:not(.modal__close):not(.discussion-subscription-links button), .list-option-button { min-height: 2.75rem; font-size: 0.9375rem; }
+  #nav-user-info select, #nav-user-info input { font-size: 16px !important; }
+
+  /* pagination: tappable */
+  .pagination > a, .pagination > em, .pagination > span, .pagy > a { min-width: 2.75rem; height: 2.75rem; }
+
+  /* theme toggle */
+  #gf-shadcn-toggle { width: 2.75rem; height: 2.75rem; }
+}
 `;
 
 const TOGGLE_OFF_CSS = `
 #gf-shadcn-toggle{position:fixed;right:1rem;bottom:1rem;z-index:2147483000;width:2.5rem;height:2.5rem;border-radius:9999px;
 display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;background:#fff;color:#18181b;
-border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}#gf-shadcn-toggle:hover{opacity:1}`;
+border:1px solid #e4e4e7;box-shadow:0 4px 12px rgb(0 0 0/.15);opacity:.6}
+@media (hover:hover){#gf-shadcn-toggle:hover{opacity:1}}`;
 
 const read = () => {
   try {
