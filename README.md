@@ -37,7 +37,7 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 
 ## Development
 
-Requires Node.js 20 or newer.
+Requires Node.js 20.19 or newer (22.13 or newer on the 22 line), as ESLint does.
 
 ```sh
 npm install
@@ -47,7 +47,7 @@ npm run check    # fail if scripts/ is out of date (runs in CI)
 npm run lint     # lint src/, tools/ and site/ with ESLint (runs in CI)
 npm run site     # build the website into _site/
 npm run screenshots  # retake the site's screenshots
-npm run format   # format src/, tools/, site/, .github/ and README.md with Prettier
+npm run format   # format src/, tools/, site/, .github/, README.md and eslint.config.mjs
 ```
 
 The build bundles each source and its imports, local files or npm packages,
