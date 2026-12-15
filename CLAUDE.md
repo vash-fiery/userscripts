@@ -10,8 +10,9 @@ has the full layout and workflow.
 npm ci
 npm run build    # src/*.user.js -> scripts/; commit both
 npm run check    # what CI runs: fails if scripts/ is stale
+npm run lint     # ESLint (eslint.config.mjs); CI runs it too
 npm run site     # website -> _site/ (serve: python3 -m http.server -d _site)
-npx prettier --check src tools site .github README.md CLAUDE.md
+npx prettier --check src tools site .github README.md CLAUDE.md eslint.config.mjs
 ```
 
 ## Gotchas

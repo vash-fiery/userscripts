@@ -44,6 +44,7 @@ npm install
 npm run build    # build every src/*.user.js into scripts/
 npm run watch    # rebuild whenever src/ changes
 npm run check    # fail if scripts/ is out of date (runs in CI)
+npm run lint     # lint src/, tools/ and site/ with ESLint (runs in CI)
 npm run site     # build the website into _site/
 npm run screenshots  # retake the site's screenshots
 npm run format   # format src/, tools/, site/, .github/ and README.md with Prettier
@@ -61,7 +62,7 @@ Every pull request runs these GitHub Actions workflows:
 
 | Workflow           | What it does                                                                                                    |
 | ------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Build              | Runs `npm run check`: fails if `scripts/` doesn't match `src/`.                                                 |
+| Build              | Runs `npm run check` (fails if `scripts/` doesn't match `src/`) and `npm run lint` (ESLint).                    |
 | Lint               | Super-linter with Prettier for JavaScript, JSON, Markdown and YAML.                                             |
 | CodeQL Advanced    | Security analysis of the JavaScript and the workflows.                                                          |
 | Claude Code Review | Posts an automated code review on the pull request.                                                             |

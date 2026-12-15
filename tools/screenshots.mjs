@@ -195,6 +195,7 @@ async function main() {
       `Could not start Chromium (${err.message.split('\n')[0]}).\n` +
         'Install it once with `npx playwright-core install chromium`, ' +
         'or set CHROMIUM_PATH to a Chromium or Chrome binary.',
+      { cause: err },
     );
   }
   let failed = 0;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Raw Code Highlighter
 // @namespace    https://vashfx.org/
-// @version      1.1.1
+// @version      1.1.2
 // @description  Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author       Vash Fiery
 // @license      GPL-3.0-or-later
@@ -178,7 +178,7 @@
         createHTML: (s) => s,
       });
     }
-  } catch (e) {
+  } catch {
     /* policy name taken or TT disallowed */
   }
 
@@ -189,7 +189,7 @@
     try {
       node.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
       return true;
-    } catch (e) {
+    } catch {
       if (fallbackText != null) node.textContent = fallbackText;
       return false;
     }
@@ -201,14 +201,14 @@
   const pref = (k, d) => {
     try {
       return GM_getValue(k, d);
-    } catch (e) {
+    } catch {
       return d;
     }
   };
   const setPref = (k, v) => {
     try {
       GM_setValue(k, v);
-    } catch (e) {
+    } catch {
       /* ignore */
     }
   };
@@ -229,7 +229,7 @@
     try {
       dark = GM_getResourceText('HLJS_DARK') || '';
       light = GM_getResourceText('HLJS_LIGHT') || '';
-    } catch (e) {
+    } catch {
       /* ignore */
     }
     GM_addStyle(
@@ -242,7 +242,7 @@
     try {
       const m = new URL(url).pathname.match(/\.([a-z0-9]+)$/i);
       return m ? m[1].toLowerCase() : '';
-    } catch (e) {
+    } catch {
       return '';
     }
   }
@@ -260,7 +260,7 @@
         try {
           JSON.parse(text);
           lang = 'json';
-        } catch (e) {
+        } catch {
           /* not JSON */
         }
       }
@@ -269,7 +269,7 @@
       try {
         const r = hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS);
         if (r.language && r.relevance >= 5) lang = r.language;
-      } catch (e) {
+      } catch {
         /* ignore */
       }
     }
@@ -327,7 +327,7 @@
       ta.select();
       ta.setSelectionRange(0, text.length);
       ok = document.execCommand('copy');
-    } catch (e) {
+    } catch {
       /* unsupported */
     }
     ta.remove();
@@ -338,7 +338,7 @@
     try {
       GM_setClipboard(text, 'text');
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -351,7 +351,7 @@
       try {
         await navigator.clipboard.writeText(text);
         return true;
-      } catch (e) {
+      } catch {
         return gmCopy(text);
       }
     }
@@ -512,7 +512,7 @@
             ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
                 .value
             : escapeHTML(text);
-        } catch (e) {
+        } catch {
           html = escapeHTML(text);
           note = 'highlight failed';
         }
@@ -674,7 +674,7 @@
         }
         node.classList.add('hljs');
         count++;
-      } catch (e) {
+      } catch {
         node.dataset.rch = 'skip';
       }
     });
