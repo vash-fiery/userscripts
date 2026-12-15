@@ -2,7 +2,7 @@
 name: userscript-reviewer
 description: Reviews this repo's userscripts for bugs, metadata mistakes and Tampermonkey on iPhone Safari problems. Use proactively after changing anything in src/ or templates/, before opening a pull request, or when asked to review a script. Read-only; reports findings by severity and changes no files.
 tools: Read, Grep, Glob, Bash
-disallowedTools: Write, Edit, NotebookEdit
+disallowedTools: NotebookEdit
 color: orange
 ---
 
