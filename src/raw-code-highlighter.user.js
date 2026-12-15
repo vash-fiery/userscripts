@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Raw Code Highlighter
 // @namespace    https://vashfx.org/
-// @version      1.1.1
+// @version      1.1.2
 // @description  Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author       Vash Fiery
 // @license      GPL-3.0-or-later
@@ -405,6 +405,11 @@
     }
     #rch-bar button[aria-pressed="true"] { background: #0969da; border-color: #0969da; color: #fff; }
     #rch-bar button:disabled { opacity: .4; cursor: default; }
+    /* 44px tap targets on touch screens */
+    @media (pointer: coarse) {
+      #rch-bar { gap: 8px; }
+      #rch-bar button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 15px; touch-action: manipulation; }
+    }
     #rch-view {
       display: flex; align-items: flex-start;
       font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -613,17 +618,56 @@
   const lastSeen = new WeakMap();
   let retryTimer = null;
 
+  // The page's own block is never rewritten: frameworks such as React keep
+  // references to the text nodes inside it and would go on updating nodes
+  // that are no longer shown. Instead the highlighted copy goes into a
+  // sibling element this script owns, and the original is hidden with CSS.
+  // source element -> { mirror, text } for blocks that are shown highlighted
+  const mirrors = new Map();
+  let pageStyleAdded = false;
+
+  function unmirror(node) {
+    const m = mirrors.get(node);
+    if (!m) return;
+    m.mirror.remove();
+    delete node.dataset.rchHidden;
+    delete node.dataset.rch;
+    mirrors.delete(node);
+  }
+
   // auto: called by the page watcher. Then a block is only highlighted once
   // its text is the same on two passes, so blocks that a page is still
   // filling in (streamed answers, framework re-renders) are left alone until
   // they are done.
   function highlightPageBlocks(root = document, { auto = false } = {}) {
     injectTheme();
+    if (!pageStyleAdded) {
+      pageStyleAdded = true;
+      GM_addStyle('[data-rch-hidden] { display: none !important; }');
+    }
+    // Drop copies of blocks the page has removed.
+    for (const [node, m] of mirrors) {
+      if (!node.isConnected) {
+        m.mirror.remove();
+        mirrors.delete(node);
+      }
+    }
     let count = 0;
     let waiting = false;
     root.querySelectorAll('pre code, pre').forEach((node) => {
-      if (node.dataset.rch !== undefined) return; // already decided
+      if (node.dataset.rchMirror !== undefined) return; // our own copy
+      if (node.dataset.rch === 'skip') return; // already decided
       if (node.tagName === 'PRE' && node.querySelector('code')) return;
+
+      const text = node.textContent;
+      const shown = mirrors.get(node);
+      if (shown) {
+        if (shown.text === text && shown.mirror.isConnected) return;
+        // The page changed the block (or removed our copy): show the page's
+        // version until it settles, then highlight it again.
+        unmirror(node);
+      }
+
       // Never rewrite code the user is editing: the markup would end up in
       // what they save.
       if (node.isContentEditable || node.closest('textarea')) return;
@@ -635,7 +679,6 @@
         return;
       }
 
-      const text = node.textContent;
       if (!text.trim()) return; // may be filled in later
       if (text.length > 200000) {
         node.dataset.rch = 'skip';
@@ -667,12 +710,18 @@
         const html = lang
           ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
           : escapeHTML(text);
-        node.dataset.rch = lang || 'plain';
-        if (!setHTML(node, html)) {
+        const mirror = document.createElement(node.tagName);
+        mirror.className = node.className;
+        mirror.classList.add('hljs');
+        mirror.dataset.rchMirror = '';
+        if (!setHTML(mirror, html)) {
           node.dataset.rch = 'skip'; // Trusted Types blocked it
           return;
         }
-        node.classList.add('hljs');
+        node.after(mirror);
+        node.dataset.rchHidden = '';
+        node.dataset.rch = lang || 'plain';
+        mirrors.set(node, { mirror, text });
         count++;
       } catch (e) {
         node.dataset.rch = 'skip';
