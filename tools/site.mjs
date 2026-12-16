@@ -182,16 +182,6 @@ const TIMING = {
   'context-menu': 'From the context menu',
 };
 
-function monogram(name) {
-  const words = name
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-  return (
-    words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)
-  ).toUpperCase();
-}
-
 // The commits that touched a script's source, newest first, each with the
 // @version the source had after that commit.
 function history(file) {
@@ -297,8 +287,6 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>',
   code: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
-  arrow:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
 };
 
 const chip = (text, cls = '', title = '') =>
@@ -369,28 +357,22 @@ function renderCard(s) {
     .toLowerCase();
   const page = `scripts/${s.slug}/`;
   return `<li class="card" data-search="${esc(search)}" data-tags="${esc(s.tags.join('|'))}" data-name="${esc(s.name.toLowerCase())}" data-updated="${esc(s.updated ?? '')}" data-size="${s.bytes}">
-  <div class="card-head">
-    <span class="monogram" aria-hidden="true">${esc(monogram(s.name))}</span>
-    <div class="card-title">
-      <h3><a class="card-link" href="${page}">${esc(s.name)}</a></h3>
-      <p class="file">${esc(s.file)}</p>
-    </div>
-    <span class="version" title="Version">v${esc(s.version)}</span>
-  </div>
-  <p class="desc">${esc(s.description)}</p>
-  <dl class="spec">
+  <div class="card-main">
+    <h3><a class="card-link" href="${page}">${esc(s.name)}</a> <span class="version" title="Version">v${esc(s.version)}</span></h3>
+    <p class="desc">${esc(s.description)}</p>
+    <dl class="spec">
 ${specRows(s)}
-  </dl>
-  <details class="peek" data-src="${page}source.html">
-    <summary>${ICONS.code}Preview source <span class="dim">· ${s.lines} lines</span></summary>
-    <div class="peek-body"><p class="peek-msg"><a href="${page}#source-title">Read the source on its page</a></p></div>
-  </details>
+    </dl>
+  </div>
   <div class="card-actions">
     <a class="btn btn-primary" href="${esc(s.installURL)}">${ICONS.install}Install</a>
-    <a class="btn" href="${page}">Details${ICONS.arrow}</a>
-    <span class="spacer"></span>
+    <a class="btn" href="${page}">Details</a>
     <button class="btn btn-ghost" type="button" data-copy="${esc(s.installURL)}" hidden>${ICONS.copy}Copy URL</button>
   </div>
+  <details class="peek" data-src="${page}source.html">
+    <summary>${ICONS.code}Preview source <span class="dim">${s.lines} lines</span></summary>
+    <div class="peek-body"><p class="peek-msg"><a href="${page}#source-title">Read the source on its page</a></p></div>
+  </details>
 </li>`;
 }
 
@@ -471,7 +453,7 @@ function fill(template, vars, where) {
 }
 
 const FAVICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#dc2626"/><text x="16" y="21.5" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="800" text-anchor="middle" fill="#ffffff">{}</text></svg>\n';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M7 2h18l5 5v18l-5 5H7l-5-5V7z" fill="#d92b33"/><path d="M7 2h18l5 5H2z" fill="#ff6b70" opacity=".35"/><path d="M11 10v8a5 5 0 0 0 10 0v-8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="square"/></svg>\n';
 
 async function main() {
   const files = (await readdir(SCRIPTS))
@@ -560,7 +542,6 @@ async function main() {
             name: esc(s.name),
             file: esc(s.file),
             version: esc(s.version),
-            monogram: esc(monogram(s.name)),
             scriptDescription: esc(s.description),
             installURL: esc(s.installURL),
             githubURL: esc(s.githubURL),
