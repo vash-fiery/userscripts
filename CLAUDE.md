@@ -18,9 +18,10 @@ npx prettier --check src tools site .github README.md CLAUDE.md
 
 - Always commit the rebuilt `scripts/` along with `src/` changes, and bump
   `@version` on every published change to a script.
-- The site is dark only. Its bevelled corners come from `corner-shape: bevel`
-  inside `@supports` in `site/style.css`; elsewhere (Safari, Firefox) the
-  `--cut-*` radii fall back to small rounded corners, so check both.
+- The site is dark only. Bevelled corners come from one `clip-path` rule at
+  the top of `site/style.css`: add a selector there to bevel something, and
+  note that clip-path also clips outlines, so those elements ring focus with
+  an inset box-shadow. Chakra Petch is vendored in `site/fonts/` (OFL).
 - `.github/scripts/*.sh` run under `set -euo pipefail`. Check them with
   `shellcheck` and `shfmt -d`, and test them with
   `DRY_RUN=1 GH_REPO=vash-fiery/userscripts PR=<n>` before pushing.

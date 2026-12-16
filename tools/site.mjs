@@ -9,7 +9,7 @@
 //   _site/index.html                    the collection, with filters
 //   _site/scripts/<slug>/index.html     one page per script
 //   _site/scripts/<slug>/source.html    highlighted source, for card previews
-//   _site/assets/                       CSS, JS, favicon
+//   _site/assets/                       CSS, JS, favicon, fonts
 //
 // Screenshots are optional: put images in site/screenshots/<slug>/ and they
 // appear on that script's page in file-name order. The file name, minus any
@@ -348,7 +348,9 @@ function specRows(s, { full = false } = {}) {
     ].filter(Boolean);
     rows.push(['About', `<span class="plain">${facts.join(' · ')}</span>`]);
   }
-  return rows.map(([dt, dd]) => `<dt>${dt}</dt>\n<dd>${dd}</dd>`).join('\n');
+  return rows
+    .map(([dt, dd]) => `<div><dt>${dt}</dt>\n<dd>${dd}</dd></div>`)
+    .join('\n');
 }
 
 function renderCard(s) {
@@ -357,17 +359,18 @@ function renderCard(s) {
     .toLowerCase();
   const page = `scripts/${s.slug}/`;
   return `<li class="card" data-search="${esc(search)}" data-tags="${esc(s.tags.join('|'))}" data-name="${esc(s.name.toLowerCase())}" data-updated="${esc(s.updated ?? '')}" data-size="${s.bytes}">
-  <div class="card-main">
-    <h3><a class="card-link" href="${page}">${esc(s.name)}</a> <span class="version" title="Version">v${esc(s.version)}</span></h3>
-    <p class="desc">${esc(s.description)}</p>
-    <dl class="spec">
-${specRows(s)}
-    </dl>
+  <div class="card-head">
+    <h3><a class="card-link" href="${page}">${esc(s.name)}</a></h3>
+    <span class="version" title="Version">v${esc(s.version)}</span>
   </div>
+  <p class="desc">${esc(s.description)}</p>
+  <dl class="spec">
+${specRows(s)}
+  </dl>
   <div class="card-actions">
     <a class="btn btn-primary" href="${esc(s.installURL)}">${ICONS.install}Install</a>
     <a class="btn" href="${page}">Details</a>
-    <button class="btn btn-ghost" type="button" data-copy="${esc(s.installURL)}" hidden>${ICONS.copy}Copy URL</button>
+    <button class="btn btn-quiet" type="button" data-copy="${esc(s.installURL)}" hidden>${ICONS.copy}Copy URL</button>
   </div>
   <details class="peek" data-src="${page}source.html">
     <summary>${ICONS.code}Preview source <span class="dim">${s.lines} lines</span></summary>
@@ -433,7 +436,7 @@ function renderScreenshots(s) {
   <figcaption>${esc(caption(f))}</figcaption>
 </figure>`,
   );
-  return `<section class="panel" aria-labelledby="shots-title">
+  return `<section class="shots-block" aria-labelledby="shots-title">
   <h2 id="shots-title">Screenshots</h2>
   <div class="shots">
 ${figs.join('\n')}
@@ -474,18 +477,31 @@ async function main() {
     repoURL: esc(REPO_URL),
     builtOn: esc(formatDate(new Date().toISOString().slice(0, 10))),
   };
-  const page = (vars) =>
-    fill(layout, { ...common, ...vars }, 'site/layout.html');
+  // Page templates hold the rail's content, then "<!-- main -->", then the
+  // main column's.
+  const page = ({ body, ...vars }) => {
+    const [rail, main = ''] = body.split('<!-- main -->');
+    return fill(layout, { ...common, ...vars, rail, main }, 'site/layout.html');
+  };
 
   // Clear only what this build writes, so a stray --out can't wipe a folder.
   for (const owned of ['index.html', 'assets', 'scripts']) {
     await rm(path.join(OUT, owned), { recursive: true, force: true });
   }
-  await mkdir(path.join(OUT, 'assets'), { recursive: true });
+  await mkdir(path.join(OUT, 'assets', 'fonts'), { recursive: true });
+  const fonts = (await readdir(path.join(SITE, 'fonts'))).filter((f) =>
+    /\.(woff2|txt)$/.test(f),
+  );
   await Promise.all([
     writeFile(path.join(OUT, 'assets', 'site.css'), css),
     writeFile(path.join(OUT, 'assets', 'site.js'), js),
     writeFile(path.join(OUT, 'assets', 'favicon.svg'), FAVICON),
+    ...fonts.map((f) =>
+      copyFile(
+        path.join(SITE, 'fonts', f),
+        path.join(OUT, 'assets', 'fonts', f),
+      ),
+    ),
   ]);
 
   const countNoun = scripts.length === 1 ? 'script' : 'scripts';
@@ -496,7 +512,7 @@ async function main() {
       description: esc(DESCRIPTION),
       base: '',
       bodyClass: 'home',
-      main: fill(
+      body: fill(
         home,
         {
           ...common,
@@ -535,7 +551,7 @@ async function main() {
         description: esc(s.description),
         base,
         bodyClass: 'detail',
-        main: fill(
+        body: fill(
           scriptPage,
           {
             base,
