@@ -5,42 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{title}}</title>
     <meta name="description" content="{{description}}" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0f0f10" />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="{{base}}assets/favicon.svg" type="image/svg+xml" />
-    <link
-      rel="preload"
-      href="{{base}}assets/fonts/chakra-petch-700.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     <link rel="stylesheet" href="{{base}}assets/site.css" />
     <script src="{{base}}assets/site.js" defer></script>
   </head>
   <body class="{{bodyClass}}">
     <a class="skip" href="#content">Skip to content</a>
-    <div class="shell">
-      <aside class="rail">
-        <a class="wordmark" href="{{base}}" aria-label="userscripts home">
-          <span class="mark" aria-hidden="true"></span>
-          <span>vash-fiery<span class="dim"> / </span>userscripts</span>
-        </a>
-        <div class="rail-body">{{rail}}</div>
-        <footer class="foot">
-          <p>
-            Built from <a href="{{repoURL}}">{{repo}}</a> on {{builtOn}}. This
-            site loads nothing from other sites.
-          </p>
-          <p class="foot-links">
-            <a href="{{repoURL}}">GitHub</a>
-            <a href="{{repoURL}}/issues">Report a problem</a>
-            <a href="{{repoURL}}/blob/main/LICENSE">GPL-3.0</a>
-          </p>
-        </footer>
-      </aside>
-      <main id="content" class="stage">{{main}}</main>
-    </div>
+    <header class="bar">
+      <a class="wordmark" href="{{base}}" aria-label="userscripts home">
+        <span class="wordmark-mark" aria-hidden="true">{ }</span>
+        <span>vash-fiery<span class="dim">/</span>userscripts</span>
+      </a>
+      <nav class="bar-links">
+        <a href="{{base}}#install">Install</a>
+        <a href="{{base}}#scripts">Scripts</a>
+        <a href="{{repoURL}}">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="content">{{main}}</main>
+
+    <footer class="foot">
+      <p>
+        Built from <a href="{{repoURL}}">{{repo}}</a> on {{builtOn}}. Every
+        script is a single readable file. This site loads nothing from other
+        sites.
+      </p>
+      <p>
+        <a href="{{repoURL}}/issues">Report a problem</a>
+        <span class="dim">·</span>
+        <a href="{{repoURL}}/blob/main/LICENSE">GPL-3.0</a>
+      </p>
+    </footer>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
