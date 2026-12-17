@@ -31,7 +31,7 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `templates/template.user.js` | Starting point with the standard metadata block.                                  |
 | `tools/build.mjs`            | The build: bundles each source with esbuild and writes `scripts/`.                |
 | `tools/site.mjs`             | Builds the website into `_site/` from the metadata blocks in `scripts/`.          |
-| `site/`                      | The website's templates, CSS, JavaScript, fonts and screenshots.                  |
+| `site/`                      | The website's templates, CSS, JavaScript and screenshots.                         |
 | `tools/screenshots.mjs`      | Takes the site's screenshots from `site/screenshots.json`.                        |
 | `tools/highlight.mjs`        | The build-time syntax highlighter for the site's source views.                    |
 
