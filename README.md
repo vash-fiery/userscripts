@@ -1,22 +1,22 @@
-[![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml) [![Deploy](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/badge/site-workers.dev-dc2626)](https://userscripts.dev-vfx.workers.dev) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml) [![Deploy](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml)
 
 # userscripts
 
 A curated collection of userscripts for Tampermonkey and Violentmonkey, and
-the website that lists them, served from Cloudflare Workers.
+[the website](https://userscripts.dev-vfx.workers.dev) that lists them, served from Cloudflare Workers.
 
 ## Install a script
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Open a script's **Install** link on the website or below.
+2. Open a script's **Install** link on [the website](https://userscripts.dev-vfx.workers.dev) or below.
 3. Review it and confirm on the manager's install page.
 
 Installed scripts update automatically from `main` through their `@updateURL`.
 
-| Script                       | Description                                                                   | Install                                                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Greasy Fork — shadcn/ui Dark | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
-| Raw Code Highlighter         | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
+| Script                                                                                                | Description                                                                   | Install                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Greasy Fork — shadcn/ui Dark](https://userscripts.dev-vfx.workers.dev/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| [Raw Code Highlighter](https://userscripts.dev-vfx.workers.dev/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
 
 ## Repository layout
 
@@ -45,6 +45,8 @@ npm run check         # lint + format check + build, as CI runs them
 ```
 
 ## Website
+
+Live at <https://userscripts.dev-vfx.workers.dev>.
 
 The site lists every script in `scripts/` with search, and gives each one a
 page at `/script/<name>` with its screenshots, the sites it runs on, its
