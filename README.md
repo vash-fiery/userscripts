@@ -41,12 +41,14 @@ npm run format        # Prettier, with the Tailwind class sorter
 npm run typecheck     # tsc
 npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
+npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
 npm run check         # lint + format check + build, as CI runs them
 ```
 
 ## Website
 
-Live at <https://userscripts.dev-vfx.workers.dev>.
+Live at <https://userscripts.dev-vfx.workers.dev> (Cloudflare Workers) and
+<https://vash-fiery.github.io/userscripts/> (GitHub Pages).
 
 The site lists every script in `scripts/` with search, and gives each one a
 page at `/script/<name>` with its screenshots, the sites it runs on, its
@@ -72,6 +74,13 @@ repository secrets:
 
 To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 
+The Pages workflow also publishes the site to GitHub Pages on every push to
+`main`. That build (`npm run build:pages`) sets Vite's `base` to
+`/userscripts/` and leaves out the Cloudflare plugin; the router and links
+add the base path through `withBase()` in `src/lib/router.tsx`. Pages has no
+single-page-app fallback, so the workflow copies `index.html` to `404.html`.
+Set **Settings → Pages → Source** to **GitHub Actions**.
+
 ## Continuous integration
 
 | Workflow           | When                  | What it does                                                                           |
@@ -83,6 +92,7 @@ To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 | Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                          |
 | CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                 |
 | Deploy             | `main`, manual        | Builds and deploys the site to Cloudflare Workers.                                     |
+| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                |
 
 **PR triage** gives every pull request:
 

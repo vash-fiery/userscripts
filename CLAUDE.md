@@ -2,7 +2,8 @@
 
 Userscripts for Tampermonkey live in `scripts/` and are published as
 written. The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in
-`src/` and deploys to Cloudflare Workers with the `cf` CLI. The README has
+`src/` and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub
+Pages under `/userscripts/`. The README has
 the full layout and workflow.
 
 ## Commands
@@ -26,6 +27,9 @@ npx cf deploy --prebuilt --dry-run   # validate the Worker build
 - The site is dark only. Theme tokens are in `src/index.css`; the red
   accent is `--primary`. Add shadcn/ui components under
   `src/components/ui/` (`components.json` is set up for the shadcn CLI).
+- The site can live under a base path (GitHub Pages). Write routes from the
+  root and pass them to `<Link>`, or wrap raw URLs with `withBase()` from
+  `src/lib/router.tsx`; never hard-code `/userscripts/`.
 - Site data comes from the `virtual:userscripts` module built by
   `tools/userscripts.ts`; its type is `src/lib/userscript.ts`.
 - The PR triage labeler takes the type label from the PR title's

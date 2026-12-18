@@ -3,7 +3,7 @@ import type * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { REPO } from '@/lib/format';
-import { Link } from '@/lib/router';
+import { Link, withBase } from '@/lib/router';
 
 export function Logo() {
   return (
@@ -44,7 +44,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link href="/">Scripts</Link>
             </Button>
             <Button variant="ghost" size="sm" asChild>
-              <a href="/#get-started">Get started</a>
+              <a href={withBase('/#get-started')}>Get started</a>
             </Button>
             <Button variant="ghost" size="icon" asChild>
               <a href={REPO} target="_blank" rel="noreferrer">
