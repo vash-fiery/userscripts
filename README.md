@@ -101,8 +101,9 @@ To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 It also removes a Claude Code attribution footer from the description.
 Labels are only ever added, so labels set by hand stay.
 
-Format can't push to fork or Dependabot branches; CI's Format check still
-reports them.
+Triage and Format skip fork and Dependabot pull requests, which get a
+read-only token; Dependabot labels and assigns its own PRs, and CI's Format
+check still reports formatting.
 
 ## Adding a script
 

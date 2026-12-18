@@ -1,10 +1,10 @@
 name: PR triage
 
-# Runs in the base repository's context (pull_request_target) so it can label
-# fork and Dependabot PRs too. It never checks out or runs the PR's code.
+# Fork and Dependabot PRs get a read-only token on pull_request, so they're
+# skipped: Dependabot labels and assigns its own PRs (.github/dependabot.yml).
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize, ready_for_review]
 
 permissions:
@@ -15,6 +15,9 @@ permissions:
 jobs:
   triage:
     name: Label and assign
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Label from files and branch
