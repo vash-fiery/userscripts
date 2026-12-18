@@ -4,5 +4,7 @@ node_modules/
 *.log
 .vscode/
 .idea/
-super-linter-output/
-_site/
+dist/
+.cloudflare/
+.dev.vars*
+*.tsbuildinfo

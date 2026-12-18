@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.1.1
+// @version     1.1.2
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -14,7 +14,7 @@
 // @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify.min.js
 // @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-css.min.js
 // @require     https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.15.4/beautify-html.min.js
-// @resource    HLJS_DARK  https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css
+// @resource    HLJS_DARK https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css
 // @resource    HLJS_LIGHT https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css
 // @grant       GM_getResourceText
 // @grant       GM_addStyle
@@ -28,307 +28,364 @@
 // @updateURL   https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js
 // ==/UserScript==
 
-(() => {
-  (function () {
-    'use strict';
-    if (typeof hljs === 'undefined') {
-      console.warn('[Raw Code Highlighter] highlight.js failed to load.');
-      return;
+(function () {
+  'use strict';
+
+  if (typeof hljs === 'undefined') {
+    console.warn('[Raw Code Highlighter] highlight.js failed to load.');
+    return;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Config
+  // ---------------------------------------------------------------------------
+  const MAX_HIGHLIGHT = 1.5 * 1024 * 1024; // chars; larger files are shown plain
+  // Beautifying blocks the tab, so very large files only get it on request.
+  const MAX_AUTO_BEAUTIFY = 1024 * 1024; // chars
+  const AUTO_LANGS = [
+    'css',
+    'scss',
+    'less',
+    'javascript',
+    'typescript',
+    'json',
+    'xml',
+    'markdown',
+    'python',
+    'bash',
+    'yaml',
+    'php',
+    'sql',
+    'ini',
+    'diff',
+    'ruby',
+    'go',
+    'rust',
+    'java',
+    'c',
+    'cpp',
+    'csharp',
+    'swift',
+    'kotlin',
+    'lua',
+  ];
+
+  const TYPE_MAP = {
+    'text/css': 'css',
+    'application/javascript': 'javascript',
+    'text/javascript': 'javascript',
+    'application/x-javascript': 'javascript',
+    'application/ecmascript': 'javascript',
+    'text/ecmascript': 'javascript',
+    'application/json': 'json',
+    'application/manifest+json': 'json',
+    'application/ld+json': 'json',
+    'application/geo+json': 'json',
+    'text/json': 'json',
+    'text/xml': 'xml',
+    'application/xml': 'xml',
+    'application/rss+xml': 'xml',
+    'application/atom+xml': 'xml',
+    'text/markdown': 'markdown',
+    'text/x-markdown': 'markdown',
+    'text/x-python': 'python',
+    'application/x-sh': 'bash',
+    'text/x-sh': 'bash',
+    'text/x-shellscript': 'bash',
+    'application/yaml': 'yaml',
+    'application/x-yaml': 'yaml',
+    'text/yaml': 'yaml',
+    'text/x-yaml': 'yaml',
+    'application/typescript': 'typescript',
+    'text/x-typescript': 'typescript',
+    'application/sql': 'sql',
+    'text/x-diff': 'diff',
+    'text/x-patch': 'diff',
+  };
+
+  const EXT_MAP = {
+    css: 'css',
+    scss: 'scss',
+    sass: 'scss',
+    less: 'less',
+    js: 'javascript',
+    mjs: 'javascript',
+    cjs: 'javascript',
+    jsx: 'javascript',
+    ts: 'typescript',
+    tsx: 'typescript',
+    mts: 'typescript',
+    cts: 'typescript',
+    json: 'json',
+    map: 'json',
+    webmanifest: 'json',
+    jsonc: 'json',
+    xml: 'xml',
+    svg: 'xml',
+    html: 'xml',
+    htm: 'xml',
+    vue: 'xml',
+    plist: 'xml',
+    md: 'markdown',
+    markdown: 'markdown',
+    py: 'python',
+    sh: 'bash',
+    bash: 'bash',
+    zsh: 'bash',
+    yml: 'yaml',
+    yaml: 'yaml',
+    toml: 'ini',
+    ini: 'ini',
+    conf: 'ini',
+    cfg: 'ini',
+    php: 'php',
+    rb: 'ruby',
+    go: 'go',
+    rs: 'rust',
+    java: 'java',
+    c: 'c',
+    h: 'c',
+    cpp: 'cpp',
+    cc: 'cpp',
+    hpp: 'cpp',
+    cs: 'csharp',
+    swift: 'swift',
+    kt: 'kotlin',
+    kts: 'kotlin',
+    sql: 'sql',
+    lua: 'lua',
+    pl: 'perl',
+    r: 'r',
+    diff: 'diff',
+    patch: 'diff',
+    graphql: 'graphql',
+    gql: 'graphql',
+  };
+
+  const BEAUTIFIABLE = [
+    'json',
+    'css',
+    'scss',
+    'less',
+    'javascript',
+    'typescript',
+    'xml',
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+  let ttPolicy = null;
+  try {
+    if (window.trustedTypes && window.trustedTypes.createPolicy) {
+      ttPolicy = window.trustedTypes.createPolicy('raw-code-highlighter', {
+        createHTML: (s) => s,
+      });
     }
-    const MAX_HIGHLIGHT = 1.5 * 1024 * 1024;
-    const MAX_AUTO_BEAUTIFY = 1024 * 1024;
-    const AUTO_LANGS = [
-      'css',
-      'scss',
-      'less',
-      'javascript',
-      'typescript',
-      'json',
-      'xml',
-      'markdown',
-      'python',
-      'bash',
-      'yaml',
-      'php',
-      'sql',
-      'ini',
-      'diff',
-      'ruby',
-      'go',
-      'rust',
-      'java',
-      'c',
-      'cpp',
-      'csharp',
-      'swift',
-      'kotlin',
-      'lua',
-    ];
-    const TYPE_MAP = {
-      'text/css': 'css',
-      'application/javascript': 'javascript',
-      'text/javascript': 'javascript',
-      'application/x-javascript': 'javascript',
-      'application/ecmascript': 'javascript',
-      'text/ecmascript': 'javascript',
-      'application/json': 'json',
-      'application/manifest+json': 'json',
-      'application/ld+json': 'json',
-      'application/geo+json': 'json',
-      'text/json': 'json',
-      'text/xml': 'xml',
-      'application/xml': 'xml',
-      'application/rss+xml': 'xml',
-      'application/atom+xml': 'xml',
-      'text/markdown': 'markdown',
-      'text/x-markdown': 'markdown',
-      'text/x-python': 'python',
-      'application/x-sh': 'bash',
-      'text/x-sh': 'bash',
-      'text/x-shellscript': 'bash',
-      'application/yaml': 'yaml',
-      'application/x-yaml': 'yaml',
-      'text/yaml': 'yaml',
-      'text/x-yaml': 'yaml',
-      'application/typescript': 'typescript',
-      'text/x-typescript': 'typescript',
-      'application/sql': 'sql',
-      'text/x-diff': 'diff',
-      'text/x-patch': 'diff',
-    };
-    const EXT_MAP = {
-      css: 'css',
-      scss: 'scss',
-      sass: 'scss',
-      less: 'less',
-      js: 'javascript',
-      mjs: 'javascript',
-      cjs: 'javascript',
-      jsx: 'javascript',
-      ts: 'typescript',
-      tsx: 'typescript',
-      mts: 'typescript',
-      cts: 'typescript',
-      json: 'json',
-      map: 'json',
-      webmanifest: 'json',
-      jsonc: 'json',
-      xml: 'xml',
-      svg: 'xml',
-      html: 'xml',
-      htm: 'xml',
-      vue: 'xml',
-      plist: 'xml',
-      md: 'markdown',
-      markdown: 'markdown',
-      py: 'python',
-      sh: 'bash',
-      bash: 'bash',
-      zsh: 'bash',
-      yml: 'yaml',
-      yaml: 'yaml',
-      toml: 'ini',
-      ini: 'ini',
-      conf: 'ini',
-      cfg: 'ini',
-      php: 'php',
-      rb: 'ruby',
-      go: 'go',
-      rs: 'rust',
-      java: 'java',
-      c: 'c',
-      h: 'c',
-      cpp: 'cpp',
-      cc: 'cpp',
-      hpp: 'cpp',
-      cs: 'csharp',
-      swift: 'swift',
-      kt: 'kotlin',
-      kts: 'kotlin',
-      sql: 'sql',
-      lua: 'lua',
-      pl: 'perl',
-      r: 'r',
-      diff: 'diff',
-      patch: 'diff',
-      graphql: 'graphql',
-      gql: 'graphql',
-    };
-    const BEAUTIFIABLE = [
-      'json',
-      'css',
-      'scss',
-      'less',
-      'javascript',
-      'typescript',
-      'xml',
-    ];
-    let ttPolicy = null;
+  } catch (e) {
+    /* policy name taken or TT disallowed */
+  }
+
+  // Returns false when the page's Trusted Types policy blocked the HTML. Then
+  // the node gets fallbackText as plain text, if given, so it never ends up
+  // empty.
+  const setHTML = (node, html, fallbackText) => {
     try {
-      if (window.trustedTypes && window.trustedTypes.createPolicy) {
-        ttPolicy = window.trustedTypes.createPolicy('raw-code-highlighter', {
-          createHTML: (s) => s,
-        });
-      }
-    } catch (e) {}
-    const setHTML = (node, html, fallbackText) => {
-      try {
-        node.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
-        return true;
-      } catch (e) {
-        if (fallbackText != null) node.textContent = fallbackText;
-        return false;
-      }
-    };
-    const escapeHTML = (s) =>
-      s.replace(
-        /[&<>]/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c],
-      );
-    const pref = (k, d) => {
-      try {
-        return GM_getValue(k, d);
-      } catch (e) {
-        return d;
-      }
-    };
-    const setPref = (k, v) => {
-      try {
-        GM_setValue(k, v);
-      } catch (e) {}
-    };
-    const el = (tag, props = {}, text) => {
-      const n = document.createElement(tag);
-      Object.assign(n, props);
-      if (text != null) n.textContent = text;
-      return n;
-    };
-    let themeInjected = false;
-    function injectTheme() {
-      if (themeInjected) return;
-      themeInjected = true;
-      let dark = '',
-        light = '';
-      try {
-        dark = GM_getResourceText('HLJS_DARK') || '';
-        light = GM_getResourceText('HLJS_LIGHT') || '';
-      } catch (e) {}
-      GM_addStyle(
-        `@media (prefers-color-scheme: light){${light}}
-@media (prefers-color-scheme: dark){${dark}}`,
-      );
+      node.innerHTML = ttPolicy ? ttPolicy.createHTML(html) : html;
+      return true;
+    } catch (e) {
+      if (fallbackText != null) node.textContent = fallbackText;
+      return false;
     }
-    function extOf(url) {
-      try {
-        const m = new URL(url).pathname.match(/\.([a-z0-9]+)$/i);
-        return m ? m[1].toLowerCase() : '';
-      } catch (e) {
-        return '';
-      }
+  };
+
+  const escapeHTML = (s) =>
+    s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+
+  const pref = (k, d) => {
+    try {
+      return GM_getValue(k, d);
+    } catch (e) {
+      return d;
     }
-    function contentType() {
-      return (document.contentType || '').toLowerCase().split(';')[0].trim();
+  };
+  const setPref = (k, v) => {
+    try {
+      GM_setValue(k, v);
+    } catch (e) {
+      /* ignore */
     }
-    function detectLang(text) {
-      let lang = TYPE_MAP[contentType()] || EXT_MAP[extOf(location.href)] || '';
-      if (!lang) {
-        const t = text.trimStart();
-        if (/^[[{]/.test(t)) {
-          try {
-            JSON.parse(text);
-            lang = 'json';
-          } catch (e) {}
-        }
-      }
-      if (!lang) {
+  };
+
+  const el = (tag, props = {}, text) => {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  let themeInjected = false;
+  function injectTheme() {
+    if (themeInjected) return;
+    themeInjected = true;
+    let dark = '',
+      light = '';
+    try {
+      dark = GM_getResourceText('HLJS_DARK') || '';
+      light = GM_getResourceText('HLJS_LIGHT') || '';
+    } catch (e) {
+      /* ignore */
+    }
+    GM_addStyle(
+      `@media (prefers-color-scheme: light){${light}}\n` +
+        `@media (prefers-color-scheme: dark){${dark}}`,
+    );
+  }
+
+  function extOf(url) {
+    try {
+      const m = new URL(url).pathname.match(/\.([a-z0-9]+)$/i);
+      return m ? m[1].toLowerCase() : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function contentType() {
+    return (document.contentType || '').toLowerCase().split(';')[0].trim();
+  }
+
+  function detectLang(text) {
+    let lang = TYPE_MAP[contentType()] || EXT_MAP[extOf(location.href)] || '';
+
+    if (!lang) {
+      const t = text.trimStart();
+      if (/^[[{]/.test(t)) {
         try {
-          const r = hljs.highlightAuto(text.slice(0, 2e4), AUTO_LANGS);
-          if (r.language && r.relevance >= 5) lang = r.language;
-        } catch (e) {}
-      }
-      return lang && hljs.getLanguage(lang) ? lang : '';
-    }
-    function looksMinified(text) {
-      const lines = text.split('\n');
-      let longest = 0;
-      for (const l of lines) if (l.length > longest) longest = l.length;
-      return (
-        longest > 500 || (text.length > 2e3 && text.length / lines.length > 200)
-      );
-    }
-    function beautify(text, lang) {
-      const opts = {
-        indent_size: 2,
-        end_with_newline: true,
-        preserve_newlines: true,
-        max_preserve_newlines: 2,
-      };
-      try {
-        if (
-          ['css', 'scss', 'less'].includes(lang) &&
-          typeof css_beautify === 'function'
-        )
-          return css_beautify(text, opts);
-        if (
-          ['javascript', 'typescript', 'json'].includes(lang) &&
-          typeof js_beautify === 'function'
-        )
-          return js_beautify(text, opts);
-        if (lang === 'xml' && typeof html_beautify === 'function')
-          return html_beautify(text, opts);
-      } catch (e) {
-        console.warn('[Raw Code Highlighter] beautify failed:', e);
-      }
-      return null;
-    }
-    function execCopy(text) {
-      const ta = el('textarea', { value: text, readOnly: true });
-      ta.style.cssText =
-        'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px';
-      document.body.appendChild(ta);
-      let ok = false;
-      try {
-        ta.select();
-        ta.setSelectionRange(0, text.length);
-        ok = document.execCommand('copy');
-      } catch (e) {}
-      ta.remove();
-      return ok;
-    }
-    function gmCopy(text) {
-      try {
-        GM_setClipboard(text, 'text');
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-    async function copyText(text) {
-      if (window.isSecureContext && navigator.clipboard) {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
+          JSON.parse(text);
+          lang = 'json';
         } catch (e) {
-          return gmCopy(text);
+          /* not JSON */
         }
       }
-      return execCopy(text) || gmCopy(text);
     }
-    function findRawPre() {
-      const body = document.body;
-      if (!body) return null;
-      const pre = body.querySelector(':scope > pre');
-      if (!pre) return null;
-      const type = contentType();
-      if (type === 'text/html' || type.includes('xhtml')) {
-        const kids = [...body.children].filter(
-          (e) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT'].includes(e.tagName),
-        );
-        if (kids.length !== 1) return null;
+    if (!lang) {
+      try {
+        const r = hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS);
+        if (r.language && r.relevance >= 5) lang = r.language;
+      } catch (e) {
+        /* ignore */
       }
-      return pre;
     }
-    const VIEWER_CSS = `
+    return lang && hljs.getLanguage(lang) ? lang : '';
+  }
+
+  function looksMinified(text) {
+    const lines = text.split('\n');
+    let longest = 0;
+    for (const l of lines) if (l.length > longest) longest = l.length;
+    return (
+      longest > 500 || (text.length > 2000 && text.length / lines.length > 200)
+    );
+  }
+
+  function beautify(text, lang) {
+    const opts = {
+      indent_size: 2,
+      end_with_newline: true,
+      preserve_newlines: true,
+      max_preserve_newlines: 2,
+    };
+    try {
+      if (
+        ['css', 'scss', 'less'].includes(lang) &&
+        typeof css_beautify === 'function'
+      )
+        return css_beautify(text, opts);
+      // JSON goes through js_beautify too: it only re-indents, whereas a
+      // JSON.parse round-trip rewrites the data (large integers lose
+      // precision, 1.0 becomes 1, duplicate keys collapse). So there is no
+      // JSON.parse fallback: without js_beautify, Beautify is switched off.
+      if (
+        ['javascript', 'typescript', 'json'].includes(lang) &&
+        typeof js_beautify === 'function'
+      )
+        return js_beautify(text, opts);
+      if (lang === 'xml' && typeof html_beautify === 'function')
+        return html_beautify(text, opts);
+    } catch (e) {
+      console.warn('[Raw Code Highlighter] beautify failed:', e);
+    }
+    return null;
+  }
+
+  // Copies with a method that reports whether it worked. GM_setClipboard is
+  // the last resort because it doesn't say when it fails.
+  function execCopy(text) {
+    const ta = el('textarea', { value: text, readOnly: true });
+    ta.style.cssText =
+      'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) {
+      /* unsupported */
+    }
+    ta.remove();
+    return ok;
+  }
+
+  function gmCopy(text) {
+    try {
+      GM_setClipboard(text, 'text');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Call straight from a tap or click: Safari only allows copying during the
+  // user's gesture, so where the async Clipboard API isn't available (plain
+  // http pages) the synchronous copy runs first, before any await.
+  async function copyText(text) {
+    if (window.isSecureContext && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        return gmCopy(text);
+      }
+    }
+    return execCopy(text) || gmCopy(text);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Raw file detection (browser shows plain text as <body><pre>…</pre></body>)
+  // ---------------------------------------------------------------------------
+  function findRawPre() {
+    const body = document.body;
+    if (!body) return null;
+    const pre = body.querySelector(':scope > pre');
+    if (!pre) return null;
+
+    const type = contentType();
+    if (type === 'text/html' || type.includes('xhtml')) {
+      // A real HTML page: only treat it as raw if it's literally just one <pre>.
+      const kids = [...body.children].filter(
+        (e) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT'].includes(e.tagName),
+      );
+      if (kids.length !== 1) return null;
+    }
+    return pre;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Raw file viewer
+  // ---------------------------------------------------------------------------
+  const VIEWER_CSS = `
     html, body { margin: 0; padding: 0; }
     body.rch-active {
       background: #ffffff; color: #1f2328;
@@ -375,272 +432,322 @@
       #rch-gutter { color: #6e7681; border-right-color: #30363d; }
     }
   `;
-    function initRawViewer(srcPre) {
-      const original = srcPre.textContent;
-      if (!original.trim()) return;
-      injectTheme();
-      GM_addStyle(VIEWER_CSS);
-      if (!document.querySelector('meta[name="viewport"]')) {
-        const m = el('meta', {
-          name: 'viewport',
-          content: 'width=device-width, initial-scale=1',
-        });
-        (document.head || document.documentElement).appendChild(m);
-      }
-      const lang = detectLang(original);
-      const canBeautify = BEAUTIFIABLE.includes(lang);
-      const state = {
-        beautify:
-          canBeautify &&
-          pref('autoBeautify', true) &&
-          original.length <= MAX_AUTO_BEAUTIFY &&
-          looksMinified(original),
-        wrap: pref('wrap', false),
-        raw: false,
-      };
-      const cache = {};
-      const bar = el('div', { id: 'rch-bar' });
-      const langLabel = el('span', { className: 'rch-lang' });
-      const meta = el('span', { className: 'rch-meta' });
-      const bBeautify = el('button', { type: 'button' }, 'Beautify');
-      const bWrap = el('button', { type: 'button' }, 'Wrap');
-      const bCopy = el('button', { type: 'button' }, 'Copy');
-      const bRaw = el('button', { type: 'button' }, 'Raw');
-      langLabel.appendChild(meta);
-      bar.append(langLabel, bBeautify, bWrap, bCopy, bRaw);
-      const view = el('div', { id: 'rch-view' });
-      const gutter = el('pre', { id: 'rch-gutter' });
-      gutter.setAttribute('aria-hidden', 'true');
-      const pre = el('pre', { id: 'rch-pre' });
-      const code = el('code', {
-        className: 'hljs' + (lang ? ' language-' + lang : ''),
+
+  function initRawViewer(srcPre) {
+    const original = srcPre.textContent;
+    if (!original.trim()) return;
+
+    injectTheme();
+    GM_addStyle(VIEWER_CSS);
+
+    if (!document.querySelector('meta[name="viewport"]')) {
+      const m = el('meta', {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1',
       });
-      pre.appendChild(code);
-      view.append(gutter, pre);
-      srcPre.style.display = 'none';
-      document.body.classList.add('rch-active');
-      document.body.prepend(bar);
-      srcPre.after(view);
-      bBeautify.disabled = !canBeautify;
-      let beautifyFailed = false;
-      function currentText() {
-        if (state.beautify) {
-          if (!('b' in cache)) cache.b = beautify(original, lang);
-          if (cache.b) return cache.b;
-          state.beautify = false;
-          beautifyFailed = true;
-          bBeautify.disabled = true;
-        }
-        return original;
-      }
-      function highlight(text, key) {
-        if (cache['h' + key]) return cache['h' + key];
-        let html,
-          note = '';
-        if (text.length > MAX_HIGHLIGHT) {
-          html = escapeHTML(text);
-          note = 'too large to highlight';
-        } else {
-          try {
-            html = lang
-              ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
-                  .value
-              : escapeHTML(text);
-          } catch (e) {
-            html = escapeHTML(text);
-            note = 'highlight failed';
-          }
-        }
-        let lines = 1;
-        for (let i = 0; i < text.length; i++)
-          if (text.charCodeAt(i) === 10) lines++;
-        if (text.endsWith('\n')) lines--;
-        const nums = new Array(lines);
-        for (let i = 0; i < lines; i++) nums[i] = i + 1;
-        return (cache['h' + key] = {
-          html,
-          note,
-          lines,
-          gutter: nums.join('\n'),
-        });
-      }
-      function render() {
-        langLabel.firstChild &&
-          langLabel.firstChild.nodeType === 3 &&
-          langLabel.firstChild.remove();
-        langLabel.insertBefore(document.createTextNode('Highlighting…'), meta);
-        requestAnimationFrame(() =>
-          setTimeout(() => {
-            const text = currentText();
-            const key = text === original ? 'o' : 'b';
-            const h = highlight(text, key);
-            setHTML(code, h.html, text);
-            gutter.textContent = h.gutter;
-            const name = lang
-              ? hljs.getLanguage(lang).name || lang
-              : 'Plain text';
-            langLabel.firstChild.textContent = name;
-            meta.textContent =
-              `${h.lines.toLocaleString()} lines` +
-              (h.note ? ` · ${h.note}` : '');
-            bBeautify.setAttribute(
-              'aria-pressed',
-              String(state.beautify && !!cache.b),
-            );
-            bWrap.setAttribute('aria-pressed', String(state.wrap));
-            view.classList.toggle('rch-wrap', state.wrap);
-          }, 0),
-        );
-      }
-      bBeautify.addEventListener('click', () => {
-        state.beautify = !state.beautify;
-        render();
-      });
-      bWrap.addEventListener('click', () => {
-        state.wrap = !state.wrap;
-        setPref('wrap', state.wrap);
-        view.classList.toggle('rch-wrap', state.wrap);
-        bWrap.setAttribute('aria-pressed', String(state.wrap));
-      });
-      bCopy.addEventListener('click', async () => {
-        const ok = await copyText(state.raw ? original : currentText());
-        bCopy.textContent = ok ? 'Copied' : 'Copy failed';
-        setTimeout(() => {
-          bCopy.textContent = 'Copy';
-        }, 1400);
-      });
-      bRaw.addEventListener('click', () => {
-        state.raw = !state.raw;
-        srcPre.style.display = state.raw ? '' : 'none';
-        view.style.display = state.raw ? 'none' : '';
-        bRaw.setAttribute('aria-pressed', String(state.raw));
-        bBeautify.disabled = state.raw || !canBeautify || beautifyFailed;
-        bWrap.disabled = state.raw;
-      });
-      GM_registerMenuCommand(
-        (pref('autoBeautify', true) ? 'Disable' : 'Enable') +
-          ' auto-beautify for minified files',
-        () => {
-          setPref('autoBeautify', !pref('autoBeautify', true));
-          location.reload();
-        },
-      );
-      render();
+      (document.head || document.documentElement).appendChild(m);
     }
-    const lastSeen = /* @__PURE__ */ new WeakMap();
-    let retryTimer = null;
-    function highlightPageBlocks(root = document, { auto = false } = {}) {
-      injectTheme();
-      let count = 0;
-      let waiting = false;
-      root.querySelectorAll('pre code, pre').forEach((node) => {
-        if (node.dataset.rch !== void 0) return;
-        if (node.tagName === 'PRE' && node.querySelector('code')) return;
-        if (node.isContentEditable || node.closest('textarea')) return;
-        if (
-          node.classList.contains('hljs') ||
-          node.querySelector('span[class]')
-        ) {
-          node.dataset.rch = 'skip';
-          return;
-        }
-        const text = node.textContent;
-        if (!text.trim()) return;
-        if (text.length > 2e5) {
-          node.dataset.rch = 'skip';
-          return;
-        }
-        if (auto && lastSeen.get(node) !== text) {
-          lastSeen.set(node, text);
-          waiting = true;
-          return;
-        }
-        const hint = (
-          (node.className || '') +
-          ' ' +
-          ((node.parentElement && node.parentElement.className) || '')
-        ).match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i);
-        const hinted =
-          hint && hljs.getLanguage(hint[1].toLowerCase())
-            ? hint[1].toLowerCase()
-            : null;
+
+    const lang = detectLang(original);
+    const canBeautify = BEAUTIFIABLE.includes(lang);
+    const state = {
+      beautify:
+        canBeautify &&
+        pref('autoBeautify', true) &&
+        original.length <= MAX_AUTO_BEAUTIFY &&
+        looksMinified(original),
+      wrap: pref('wrap', false),
+      raw: false,
+    };
+    const cache = {};
+
+    // UI
+    const bar = el('div', { id: 'rch-bar' });
+    const langLabel = el('span', { className: 'rch-lang' });
+    const meta = el('span', { className: 'rch-meta' });
+    const bBeautify = el('button', { type: 'button' }, 'Beautify');
+    const bWrap = el('button', { type: 'button' }, 'Wrap');
+    const bCopy = el('button', { type: 'button' }, 'Copy');
+    const bRaw = el('button', { type: 'button' }, 'Raw');
+    langLabel.appendChild(meta);
+    bar.append(langLabel, bBeautify, bWrap, bCopy, bRaw);
+
+    const view = el('div', { id: 'rch-view' });
+    const gutter = el('pre', { id: 'rch-gutter' });
+    gutter.setAttribute('aria-hidden', 'true');
+    const pre = el('pre', { id: 'rch-pre' });
+    const code = el('code', {
+      className: 'hljs' + (lang ? ' language-' + lang : ''),
+    });
+    pre.appendChild(code);
+    view.append(gutter, pre);
+
+    srcPre.style.display = 'none';
+    document.body.classList.add('rch-active');
+    document.body.prepend(bar);
+    srcPre.after(view);
+
+    bBeautify.disabled = !canBeautify;
+    let beautifyFailed = false;
+
+    function currentText() {
+      if (state.beautify) {
+        if (!('b' in cache)) cache.b = beautify(original, lang);
+        if (cache.b) return cache.b;
+        // Beautify failed or its library didn't load: switch it off so the
+        // button doesn't sit in a state it can't show.
+        state.beautify = false;
+        beautifyFailed = true;
+        bBeautify.disabled = true;
+      }
+      return original;
+    }
+
+    function highlight(text, key) {
+      if (cache['h' + key]) return cache['h' + key];
+      let html,
+        note = '';
+      if (text.length > MAX_HIGHLIGHT) {
+        html = escapeHTML(text);
+        note = 'too large to highlight';
+      } else {
         try {
-          const lang =
-            hinted ||
-            hljs.highlightAuto(text.slice(0, 2e4), AUTO_LANGS).language ||
-            '';
-          const html = lang
+          html = lang
             ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
                 .value
             : escapeHTML(text);
-          node.dataset.rch = lang || 'plain';
-          if (!setHTML(node, html)) {
-            node.dataset.rch = 'skip';
-            return;
-          }
-          node.classList.add('hljs');
-          count++;
         } catch (e) {
-          node.dataset.rch = 'skip';
+          html = escapeHTML(text);
+          note = 'highlight failed';
         }
-      });
-      if (waiting) {
-        clearTimeout(retryTimer);
-        retryTimer = setTimeout(
-          () => highlightPageBlocks(root, { auto: true }),
-          800,
-        );
       }
-      return count;
-    }
-    function watchPage() {
-      let timer = null;
-      let first = 0;
-      new MutationObserver(() => {
-        const now = Date.now();
-        if (timer === null) first = now;
-        clearTimeout(timer);
-        timer = setTimeout(
-          () => {
-            timer = null;
-            highlightPageBlocks(document, { auto: true });
-          },
-          now - first > 2e3 ? 0 : 400,
-        );
-      }).observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true,
+      let lines = 1;
+      for (let i = 0; i < text.length; i++)
+        if (text.charCodeAt(i) === 10) lines++;
+      if (text.endsWith('\n')) lines--;
+      const nums = new Array(lines);
+      for (let i = 0; i < lines; i++) nums[i] = i + 1;
+      return (cache['h' + key] = {
+        html,
+        note,
+        lines,
+        gutter: nums.join('\n'),
       });
     }
-    const rawPre = findRawPre();
-    if (rawPre) {
-      initRawViewer(rawPre);
-      return;
+
+    function render() {
+      langLabel.firstChild &&
+        langLabel.firstChild.nodeType === 3 &&
+        langLabel.firstChild.remove();
+      langLabel.insertBefore(document.createTextNode('Highlighting…'), meta);
+
+      // Beautify and highlight only after the label has painted: both can
+      // take seconds on a large file.
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          const text = currentText();
+          const key = text === original ? 'o' : 'b';
+          const h = highlight(text, key);
+          setHTML(code, h.html, text);
+          gutter.textContent = h.gutter;
+
+          const name = lang
+            ? hljs.getLanguage(lang).name || lang
+            : 'Plain text';
+          langLabel.firstChild.textContent = name;
+          meta.textContent =
+            `${h.lines.toLocaleString()} lines` +
+            (h.note ? ` · ${h.note}` : '');
+
+          bBeautify.setAttribute(
+            'aria-pressed',
+            String(state.beautify && !!cache.b),
+          );
+          bWrap.setAttribute('aria-pressed', String(state.wrap));
+          view.classList.toggle('rch-wrap', state.wrap);
+        }, 0),
+      );
     }
-    const host = location.hostname || 'local files';
-    const autoSites = pref('autoSites', []);
-    const isAuto = autoSites.includes(host);
-    if (isAuto && document.body) {
-      highlightPageBlocks(document, { auto: true });
-      watchPage();
-    }
-    GM_registerMenuCommand('Highlight code blocks on this page', () => {
-      const n = highlightPageBlocks();
-      console.info(`[Raw Code Highlighter] highlighted ${n} block(s).`);
+
+    bBeautify.addEventListener('click', () => {
+      state.beautify = !state.beautify;
+      render();
     });
+
+    bWrap.addEventListener('click', () => {
+      state.wrap = !state.wrap;
+      setPref('wrap', state.wrap);
+      view.classList.toggle('rch-wrap', state.wrap);
+      bWrap.setAttribute('aria-pressed', String(state.wrap));
+    });
+
+    bCopy.addEventListener('click', async () => {
+      const ok = await copyText(state.raw ? original : currentText());
+      bCopy.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(() => {
+        bCopy.textContent = 'Copy';
+      }, 1400);
+    });
+
+    bRaw.addEventListener('click', () => {
+      state.raw = !state.raw;
+      srcPre.style.display = state.raw ? '' : 'none';
+      view.style.display = state.raw ? 'none' : '';
+      bRaw.setAttribute('aria-pressed', String(state.raw));
+      bBeautify.disabled = state.raw || !canBeautify || beautifyFailed;
+      bWrap.disabled = state.raw;
+    });
+
     GM_registerMenuCommand(
-      (isAuto
-        ? 'Stop auto-highlighting code on '
-        : 'Always highlight code on ') + host,
+      (pref('autoBeautify', true) ? 'Disable' : 'Enable') +
+        ' auto-beautify for minified files',
       () => {
-        const list = pref('autoSites', []);
-        setPref(
-          'autoSites',
-          isAuto ? list.filter((h) => h !== host) : [...list, host],
-        );
+        setPref('autoBeautify', !pref('autoBeautify', true));
         location.reload();
       },
     );
-  })();
+
+    render();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Code blocks on regular pages (opt-in per site, or on demand)
+  // ---------------------------------------------------------------------------
+  // Text each block had on the last auto pass, to wait until it settles.
+  const lastSeen = new WeakMap();
+  let retryTimer = null;
+
+  // auto: called by the page watcher. Then a block is only highlighted once
+  // its text is the same on two passes, so blocks that a page is still
+  // filling in (streamed answers, framework re-renders) are left alone until
+  // they are done.
+  function highlightPageBlocks(root = document, { auto = false } = {}) {
+    injectTheme();
+    let count = 0;
+    let waiting = false;
+    root.querySelectorAll('pre code, pre').forEach((node) => {
+      if (node.dataset.rch !== undefined) return; // already decided
+      if (node.tagName === 'PRE' && node.querySelector('code')) return;
+      // Never rewrite code the user is editing: the markup would end up in
+      // what they save.
+      if (node.isContentEditable || node.closest('textarea')) return;
+      if (
+        node.classList.contains('hljs') ||
+        node.querySelector('span[class]')
+      ) {
+        node.dataset.rch = 'skip'; // site already highlights
+        return;
+      }
+
+      const text = node.textContent;
+      if (!text.trim()) return; // may be filled in later
+      if (text.length > 200000) {
+        node.dataset.rch = 'skip';
+        return;
+      }
+      if (auto && lastSeen.get(node) !== text) {
+        lastSeen.set(node, text);
+        waiting = true;
+        return;
+      }
+
+      const hint = (
+        (node.className || '') +
+        ' ' +
+        ((node.parentElement && node.parentElement.className) || '')
+      ).match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i);
+      const hinted =
+        hint && hljs.getLanguage(hint[1].toLowerCase())
+          ? hint[1].toLowerCase()
+          : null;
+
+      try {
+        // Detect on a slice, then highlight once: highlightAuto on the
+        // whole block runs a full pass per candidate language.
+        const lang =
+          hinted ||
+          hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS).language ||
+          '';
+        const html = lang
+          ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
+          : escapeHTML(text);
+        node.dataset.rch = lang || 'plain';
+        if (!setHTML(node, html)) {
+          node.dataset.rch = 'skip'; // Trusted Types blocked it
+          return;
+        }
+        node.classList.add('hljs');
+        count++;
+      } catch (e) {
+        node.dataset.rch = 'skip';
+      }
+    });
+    if (waiting) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(
+        () => highlightPageBlocks(root, { auto: true }),
+        800,
+      );
+    }
+    return count;
+  }
+
+  // Debounced, with a maximum wait so a page that never stops changing
+  // still gets highlighted.
+  function watchPage() {
+    let timer = null;
+    let first = 0;
+    new MutationObserver(() => {
+      const now = Date.now();
+      if (timer === null) first = now;
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => {
+          timer = null;
+          highlightPageBlocks(document, { auto: true });
+        },
+        now - first > 2000 ? 0 : 400,
+      );
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main
+  // ---------------------------------------------------------------------------
+  const rawPre = findRawPre();
+  if (rawPre) {
+    initRawViewer(rawPre);
+    return;
+  }
+
+  const host = location.hostname || 'local files';
+  const autoSites = pref('autoSites', []);
+  const isAuto = autoSites.includes(host);
+
+  if (isAuto && document.body) {
+    highlightPageBlocks(document, { auto: true });
+    watchPage();
+  }
+
+  GM_registerMenuCommand('Highlight code blocks on this page', () => {
+    const n = highlightPageBlocks();
+    console.info(`[Raw Code Highlighter] highlighted ${n} block(s).`);
+  });
+
+  GM_registerMenuCommand(
+    (isAuto ? 'Stop auto-highlighting code on ' : 'Always highlight code on ') +
+      host,
+    () => {
+      const list = pref('autoSites', []);
+      setPref(
+        'autoSites',
+        isAuto ? list.filter((h) => h !== host) : [...list, host],
+      );
+      location.reload();
+    },
+  );
 })();
