@@ -89,8 +89,10 @@ To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 - a **type label** from the title's conventional prefix (`fix:`,
   `feat(site):`) or its first verb: "Fix…" gives `bug`; "Add…", "Update…"
   give `enhancement`; "Remove…", "Bump…", "Refactor…" give `maintenance`;
-  "Docs…" gives `documentation`. If none fits it adds `needs-triage`, which
-  goes once a type is found.
+  "Docs…" gives `documentation`. If the title doesn't say, a PR that only
+  changes Markdown gets `documentation` and one that only changes CI,
+  dotfiles or package manifests gets `maintenance`. Anything else gets
+  `needs-triage`, which goes once a type is found.
 - **area labels** from the changed files and branch
   (`.github/labeler.yml`): `userscript`, `website`, `documentation`,
   `github actions`, `dependencies`, `accessibility`, `claude`, and a label
