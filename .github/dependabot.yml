@@ -37,3 +37,5 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: 'development'
+      dependencies:
+        dependency-type: 'production'

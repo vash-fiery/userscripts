@@ -1,42 +1,110 @@
-# Assigns every pull request to the repository owner and labels it from its
-# title, head branch and the files it changes (see .github/scripts/label-pr.sh).
-# Every PR gets a type label, or needs-triage when the type can't be told.
-# Labels are only ever added, so labels set by hand are kept. It then strips
-# any Claude Code attribution footer from the description
-# (see .github/scripts/strip-footer.sh).
-#
-# Dependabot PRs get their assignee and labels from .github/dependabot.yml;
-# on those (and on fork PRs) GitHub hands this workflow a read-only token,
-# so it skips them.
 name: PR triage
 
+# Runs in the base repository's context (pull_request_target) so it can label
+# fork and Dependabot PRs too. It never checks out or runs the PR's code.
+
 on:
-  pull_request:
-    types: [opened, reopened, ready_for_review, synchronize, edited]
+  pull_request_target:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
 
 permissions:
-  contents: write
+  contents: read
   issues: write
   pull-requests: write
 
 jobs:
   triage:
-    name: Assign and label
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    name: Label and assign
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Label from files and branch
+        uses: actions/labeler@v7
         with:
-          sparse-checkout: .github/scripts
-          persist-credentials: false
-      - name: Label and assign
-        run: .github/scripts/label-pr.sh
-      # After labeling, which reads the footer to tell a Claude Code PR.
-      - name: Strip Claude Code footer
-        run: .github/scripts/strip-footer.sh
+          sync-labels: false
+
+      - name: Label type, assign, tidy description
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const issue = { owner, repo, issue_number: pr.number };
+
+            // --- Type label from the title -------------------------------
+            const TYPES = {
+              bug: { color: 'd73a4a', words: ['fix', 'bug', 'hotfix', 'repair', 'resolve', 'prevent', 'patch', 'correct'] },
+              enhancement: { color: 'a2eeef', words: ['feat', 'feature', 'add', 'improve', 'update', 'support', 'allow', 'enable', 'make', 'build', 'create', 'implement', 'introduce', 'redesign', 'rebuild', 'rewrite', 'restyle', 'polish', 'tweak', 'give', 'show', 'use'] },
+              maintenance: { color: 'fbca04', words: ['chore', 'refactor', 'remove', 'delete', 'drop', 'bump', 'upgrade', 'rename', 'move', 'clean', 'ci', 'perf', 'style', 'test', 'revert', 'deps', 'tidy', 'simplify', 'replace', 'migrate', 're-scaffold', 'rescaffold'] },
+              documentation: { color: '0075ca', words: ['docs', 'doc', 'document', 'readme', 'explain'] },
+            };
+            const stem = (w) => w.toLowerCase().replace(/(ing|ed|es|s|e)$/, '');
+            const typeFor = (word) => {
+              if (!word) return undefined;
+              const s = stem(word);
+              return Object.keys(TYPES).find((t) =>
+                TYPES[t].words.some((w) => w === word.toLowerCase() || stem(w) === s),
+              );
+            };
+            const title = pr.title
+              .replace(/^\s*\[[^\]]*\]\s*/, '') // "[npm] Bump…"
+              .trim();
+            const conventional = title.match(/^(\w+)(\([^)]*\))?!?:/);
+            const firstWord = title.replace(/^[\w-]+:\s*/, '').match(/^[A-Za-z-]+/)?.[0];
+            let type = typeFor(conventional?.[1]) ?? typeFor(firstWord);
+
+            const ensure = async (name, color = 'ededed') => {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name, color }).catch(() => {});
+              }
+            };
+            const current = new Set(pr.labels.map((l) => l.name));
+            const known = Object.keys(TYPES).some((t) => current.has(t));
+            if (type) {
+              await ensure(type, TYPES[type].color);
+              await github.rest.issues.addLabels({ ...issue, labels: [type] });
+              if (current.has('needs-triage')) {
+                await github.rest.issues.removeLabel({ ...issue, name: 'needs-triage' }).catch(() => {});
+              }
+            } else if (!known) {
+              await ensure('needs-triage', 'e4e669');
+              await github.rest.issues.addLabels({ ...issue, labels: ['needs-triage'] });
+            }
+
+            // A label named after the bot that opened the PR ("dependabot").
+            if (pr.user.type === 'Bot') {
+              const bot = pr.user.login.replace(/\[bot\]$/, '');
+              await ensure(bot, 'bfdadc');
+              await github.rest.issues.addLabels({ ...issue, labels: [bot] });
+            }
+
+            // --- Assignees ----------------------------------------------
+            // The author when they can push here, otherwise the owner.
+            if (pr.assignees.length === 0) {
+              let assignee = owner;
+              if (pr.user.type !== 'Bot') {
+                const { data } = await github.rest.repos
+                  .getCollaboratorPermissionLevel({ owner, repo, username: pr.user.login })
+                  .catch(() => ({ data: { permission: 'none' } }));
+                if (['admin', 'maintain', 'write'].includes(data.permission)) {
+                  assignee = pr.user.login;
+                }
+              }
+              await github.rest.issues.addAssignees({ ...issue, assignees: [assignee] });
+            }
+
+            // --- Strip a Claude Code attribution footer ------------------
+            const body = pr.body ?? '';
+            const stripped = body
+              .split('\n')
+              .filter((line) =>
+                !/Generated (with|by) \[?Claude Code/i.test(line) &&
+                !/https:\/\/claude\.ai\/code\/session_/.test(line),
+              )
+              .join('\n')
+              .replace(/\n*(-{3,}|_{3,}|\*{3,})\s*$/, '')
+              .trimEnd();
+            if (stripped !== body.trimEnd()) {
+              await github.rest.pulls.update({ owner, repo, pull_number: pr.number, body: stripped });
+            }

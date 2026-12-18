@@ -2,7 +2,7 @@
   "name": "userscripts",
   "version": "0.0.0",
   "private": true,
-  "description": "Curated collection of userscripts for Tampermonkey.",
+  "description": "Curated userscripts for Tampermonkey and Violentmonkey, and the website that lists them.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "repository": {
@@ -10,22 +10,48 @@
     "url": "git+https://github.com/vash-fiery/userscripts.git"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "scripts": {
-    "build": "node tools/build.mjs",
-    "watch": "node tools/build.mjs --watch",
-    "check": "node tools/build.mjs --check",
-    "site": "node tools/site.mjs",
-    "screenshots": "node tools/screenshots.mjs",
-    "format": "prettier --write src tools site .github README.md"
+    "dev": "vite",
+    "build": "tsc -b && cf build",
+    "preview": "cf build && vite preview",
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -b",
+    "check": "npm run lint && npm run format:check && npm run build"
   },
   "devDependencies": {
-    "esbuild": "0.28.2",
-    "playwright-core": "1.66.0",
-    "prettier": "3.10.3"
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.2.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4"
   },
-  "allowScripts": {
-    "esbuild@0.28.2": true
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0"
   }
 }
