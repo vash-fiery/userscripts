@@ -2,7 +2,7 @@
 //
 // - `virtual:userscripts` exports every script's parsed metadata block.
 // - Each script is served (dev) and emitted (build) at /scripts/<slug>.user.js,
-//   so the site's install buttons point at a URL userscript managers recognise.
+//   so the site's install buttons point at a URL Tampermonkey recognises.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

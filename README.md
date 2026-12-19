@@ -2,14 +2,15 @@
 
 # userscripts
 
-A curated collection of userscripts for Tampermonkey and Violentmonkey, and
-[the website](https://userscripts.dev-vfx.workers.dev) that lists them, served from Cloudflare Workers.
+A curated collection of userscripts, made and tested for Tampermonkey in
+Safari on iOS, and [the website](https://userscripts.dev-vfx.workers.dev)
+that lists them.
 
 ## Install a script
 
-1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
+1. Install [Tampermonkey](https://www.tampermonkey.net/) for Safari from the App Store and turn it on in Safari's extensions settings.
 2. Open a script's **Install** link on [the website](https://userscripts.dev-vfx.workers.dev) or below.
-3. Review it and confirm on the manager's install page.
+3. Review it and confirm on Tampermonkey's install page.
 
 Installed scripts update automatically from `main` through their `@updateURL`.
 
@@ -129,7 +130,7 @@ check still reports formatting.
    the new file name. Keep `@grant none` unless the script needs specific
    `GM_*` APIs, and list only those.
 3. Add a row to the table above, and screenshots if you like.
-4. Bump `@version` on every published change so managers pick up the update.
+4. Bump `@version` on every published change so Tampermonkey picks up the update.
    Never rename a published script's file, `@name` or `@namespace`.
 
 ## License
