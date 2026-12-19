@@ -2,7 +2,7 @@
   "name": "userscripts",
   "version": "0.0.0",
   "private": true,
-  "description": "Curated userscripts for Tampermonkey and Violentmonkey, and the website that lists them.",
+  "description": "Curated userscripts for Tampermonkey in Safari on iOS, and the website that lists them.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "repository": {
