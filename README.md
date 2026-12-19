@@ -1,22 +1,22 @@
-[![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml) [![Deploy](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/badge/site-workers.dev-dc2626)](https://userscripts.dev-vfx.workers.dev) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml) [![Deploy](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml)
 
 # userscripts
 
 A curated collection of userscripts for Tampermonkey and Violentmonkey, and
-the website that lists them, served from Cloudflare Workers.
+[the website](https://userscripts.dev-vfx.workers.dev) that lists them, served from Cloudflare Workers.
 
 ## Install a script
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Open a script's **Install** link on the website or below.
+2. Open a script's **Install** link on [the website](https://userscripts.dev-vfx.workers.dev) or below.
 3. Review it and confirm on the manager's install page.
 
 Installed scripts update automatically from `main` through their `@updateURL`.
 
-| Script                       | Description                                                                   | Install                                                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Greasy Fork — shadcn/ui Dark | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
-| Raw Code Highlighter         | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
+| Script                                                                                                | Description                                                                   | Install                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Greasy Fork — shadcn/ui Dark](https://userscripts.dev-vfx.workers.dev/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| [Raw Code Highlighter](https://userscripts.dev-vfx.workers.dev/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
 
 ## Repository layout
 
@@ -41,10 +41,14 @@ npm run format        # Prettier, with the Tailwind class sorter
 npm run typecheck     # tsc
 npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
+npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
 npm run check         # lint + format check + build, as CI runs them
 ```
 
 ## Website
+
+Live at <https://userscripts.dev-vfx.workers.dev> (Cloudflare Workers) and
+<https://vash-fiery.github.io/userscripts/> (GitHub Pages).
 
 The site lists every script in `scripts/` with search, and gives each one a
 page at `/script/<name>` with its screenshots, the sites it runs on, its
@@ -70,6 +74,13 @@ repository secrets:
 
 To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 
+The Pages workflow also publishes the site to GitHub Pages on every push to
+`main`. That build (`npm run build:pages`) sets Vite's `base` to
+`/userscripts/` and leaves out the Cloudflare plugin; the router and links
+add the base path through `withBase()` in `src/lib/router.tsx`. Pages has no
+single-page-app fallback, so the workflow copies `index.html` to `404.html`.
+Set **Settings → Pages → Source** to **GitHub Actions**.
+
 ## Continuous integration
 
 | Workflow           | When                  | What it does                                                                           |
@@ -81,14 +92,17 @@ To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 | Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                          |
 | CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                 |
 | Deploy             | `main`, manual        | Builds and deploys the site to Cloudflare Workers.                                     |
+| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                |
 
 **PR triage** gives every pull request:
 
 - a **type label** from the title's conventional prefix (`fix:`,
   `feat(site):`) or its first verb: "Fix…" gives `bug`; "Add…", "Update…"
   give `enhancement`; "Remove…", "Bump…", "Refactor…" give `maintenance`;
-  "Docs…" gives `documentation`. If none fits it adds `needs-triage`, which
-  goes once a type is found.
+  "Docs…" gives `documentation`. If the title doesn't say, a PR that only
+  changes Markdown gets `documentation` and one that only changes CI,
+  dotfiles or package manifests gets `maintenance`. Anything else gets
+  `needs-triage`, which goes once a type is found.
 - **area labels** from the changed files and branch
   (`.github/labeler.yml`): `userscript`, `website`, `documentation`,
   `github actions`, `dependencies`, `accessibility`, `claude`, and a label
@@ -99,8 +113,9 @@ To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 It also removes a Claude Code attribution footer from the description.
 Labels are only ever added, so labels set by hand stay.
 
-Format can't push to fork or Dependabot branches; CI's Format check still
-reports them.
+Triage and Format skip fork and Dependabot pull requests, which get a
+read-only token; Dependabot labels and assigns its own PRs, and CI's Format
+check still reports formatting.
 
 ## Adding a script
 

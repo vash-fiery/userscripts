@@ -1,8 +1,11 @@
+import { withBase } from '@/lib/router';
 import type { Userscript } from '@/lib/userscript';
 
 export const REPO = 'https://github.com/vash-fiery/userscripts';
 
-export const installUrl = (s: Userscript) => `/scripts/${s.slug}.user.js`;
+export const installUrl = (s: Userscript) =>
+  withBase(`/scripts/${s.slug}.user.js`);
+// A route for <Link>, which adds the base path itself.
 export const pageUrl = (s: Userscript) => `/script/${s.slug}`;
 export const sourceUrl = (s: Userscript) =>
   `${REPO}/blob/main/scripts/${s.slug}.user.js`;
