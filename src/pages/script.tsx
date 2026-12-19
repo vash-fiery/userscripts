@@ -26,7 +26,7 @@ import {
   siteLabel,
   sourceUrl,
 } from '@/lib/format';
-import { Link } from '@/lib/router';
+import { Link, withBase } from '@/lib/router';
 import type { Userscript } from '@/lib/userscript';
 
 export function ScriptPage({ script }: { script: Userscript }) {
@@ -107,7 +107,7 @@ export function ScriptPage({ script }: { script: Userscript }) {
                   {script.screenshots.map((shot) => (
                     <figure key={shot.src}>
                       <img
-                        src={shot.src}
+                        src={withBase(shot.src)}
                         alt={shot.caption}
                         loading="lazy"
                         className="w-full rounded-xl border"

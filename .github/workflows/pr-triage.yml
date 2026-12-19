@@ -1,10 +1,10 @@
 name: PR triage
 
-# Runs in the base repository's context (pull_request_target) so it can label
-# fork and Dependabot PRs too. It never checks out or runs the PR's code.
+# Fork and Dependabot PRs get a read-only token on pull_request, so they're
+# skipped: Dependabot labels and assigns its own PRs (.github/dependabot.yml).
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize, ready_for_review]
 
 permissions:
@@ -15,6 +15,9 @@ permissions:
 jobs:
   triage:
     name: Label and assign
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Label from files and branch
@@ -33,7 +36,7 @@ jobs:
             // --- Type label from the title -------------------------------
             const TYPES = {
               bug: { color: 'd73a4a', words: ['fix', 'bug', 'hotfix', 'repair', 'resolve', 'prevent', 'patch', 'correct'] },
-              enhancement: { color: 'a2eeef', words: ['feat', 'feature', 'add', 'improve', 'update', 'support', 'allow', 'enable', 'make', 'build', 'create', 'implement', 'introduce', 'redesign', 'rebuild', 'rewrite', 'restyle', 'polish', 'tweak', 'give', 'show', 'use'] },
+              enhancement: { color: 'a2eeef', words: ['feat', 'feature', 'add', 'improve', 'update', 'support', 'allow', 'enable', 'make', 'build', 'create', 'implement', 'introduce', 'redesign', 'rebuild', 'rewrite', 'restyle', 'polish', 'tweak', 'give', 'show', 'use', 'link', 'point'] },
               maintenance: { color: 'fbca04', words: ['chore', 'refactor', 'remove', 'delete', 'drop', 'bump', 'upgrade', 'rename', 'move', 'clean', 'ci', 'perf', 'style', 'test', 'revert', 'deps', 'tidy', 'simplify', 'replace', 'migrate', 're-scaffold', 'rescaffold'] },
               documentation: { color: '0075ca', words: ['docs', 'doc', 'document', 'readme', 'explain'] },
             };
@@ -51,6 +54,23 @@ jobs:
             const conventional = title.match(/^(\w+)(\([^)]*\))?!?:/);
             const firstWord = title.replace(/^[\w-]+:\s*/, '').match(/^[A-Za-z-]+/)?.[0];
             let type = typeFor(conventional?.[1]) ?? typeFor(firstWord);
+
+            // Otherwise go by the files: only Markdown is documentation;
+            // only CI, dotfiles and manifests is maintenance.
+            if (!type) {
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number: pr.number, per_page: 100,
+              });
+              const names = files.map((f) => f.filename);
+              if (names.length && names.every((f) => f.endsWith('.md'))) {
+                type = 'documentation';
+              } else if (
+                names.length &&
+                names.every((f) => /^\.|(^|\/)\.[^/]+$|^package(-lock)?\.json$/.test(f))
+              ) {
+                type = 'maintenance';
+              }
+            }
 
             const ensure = async (name, color = 'ededed') => {
               try {
