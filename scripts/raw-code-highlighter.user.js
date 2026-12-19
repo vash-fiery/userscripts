@@ -5,7 +5,6 @@
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
-// @match       https://assets.vashfx.org/*
 // @match       *://*/*
 // @match       file:///*
 // @noframes
