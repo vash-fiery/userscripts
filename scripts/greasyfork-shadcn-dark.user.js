@@ -5,7 +5,7 @@
 // @description A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author      Vash Fiery (VashFX)
 // @match       https://greasyfork.org/*
-// @icon        https://favicon.com/greasyfork.org
+// @icon        https://favicone.com/greasyfork.org
 // @run-at      document-start
 // @grant       none
 // @license     MIT
