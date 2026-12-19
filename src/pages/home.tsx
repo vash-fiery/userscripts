@@ -8,19 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { sites } from '@/lib/format';
 
-const MANAGERS = [
-  {
-    name: 'Tampermonkey',
-    href: 'https://www.tampermonkey.net/',
-    note: 'Chrome, Edge, Firefox, Safari (incl. iPhone & iPad)',
-  },
-  {
-    name: 'Violentmonkey',
-    href: 'https://violentmonkey.github.io/',
-    note: 'Chrome, Edge, Firefox — open source',
-  },
-];
-
 export function HomePage() {
   const [query, setQuery] = React.useState('');
   const q = query.trim().toLowerCase();
@@ -42,8 +29,9 @@ export function HomePage() {
           .
         </h1>
         <p className="mt-5 max-w-xl text-base text-balance text-muted-foreground sm:text-lg">
-          A curated collection of userscripts for Tampermonkey and
-          Violentmonkey. Install in one click; updates arrive automatically.
+          A curated collection of userscripts, made and tested for Tampermonkey
+          in Safari on iPhone. Install in one click; updates arrive
+          automatically.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button size="lg" asChild>
@@ -98,29 +86,25 @@ export function HomePage() {
       <section id="get-started" className="mt-24 scroll-mt-20">
         <h2 className="text-2xl font-semibold tracking-tight">Get started</h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-3">
-          <Step n={1} title="Install a userscript manager">
-            <ul className="mt-2 space-y-2">
-              {MANAGERS.map((m) => (
-                <li key={m.name}>
-                  <a
-                    href={m.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
-                  >
-                    {m.name}
-                  </a>
-                  <span className="block text-xs">{m.note}</span>
-                </li>
-              ))}
-            </ul>
+          <Step n={1} title="Install Tampermonkey">
+            Get{' '}
+            <a
+              href="https://www.tampermonkey.net/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+            >
+              Tampermonkey
+            </a>{' '}
+            for Safari from the App Store, then turn it on in Safari’s
+            extensions settings.
           </Step>
-          <Step n={2} title="Click Install">
-            Your manager opens the script and shows what it can access. Review
+          <Step n={2} title="Tap Install">
+            Tampermonkey opens the script and shows what it can access. Review
             it and confirm.
           </Step>
           <Step n={3} title="Stay up to date">
-            Managers check for new versions on their own, straight from this
+            Tampermonkey checks for new versions on its own, straight from this
             repository’s main branch.
           </Step>
         </ol>

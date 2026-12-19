@@ -28,7 +28,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    // The userscripts run in the browser under a userscript manager.
+    // The userscripts run in Safari under Tampermonkey (GM_* globals).
     files: ['scripts/**/*.user.js', 'templates/**/*.user.js'],
     extends: [js.configs.recommended],
     languageOptions: {

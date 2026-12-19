@@ -19,7 +19,7 @@ is shallow or is `main` itself, review every `scripts/*.user.js`.
 
 Read the whole script, not only the changed lines: most userscript bugs come
 from how a change interacts with the metadata block, the page and the
-userscript manager.
+Tampermonkey.
 
 ## Repository rules
 
