@@ -29,9 +29,8 @@ export function HomePage() {
           .
         </h1>
         <p className="mt-5 max-w-xl text-base text-balance text-muted-foreground sm:text-lg">
-          A curated collection of userscripts, made and tested for Tampermonkey
-          in Safari on iPhone. Install in one click; updates arrive
-          automatically.
+          A curated collection of userscripts, made for Tampermonkey. Install in
+          one click; updates arrive automatically.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button size="lg" asChild>

@@ -2,9 +2,8 @@
 
 # userscripts
 
-A curated collection of userscripts, made and tested for Tampermonkey in
-Safari on iOS, and [the website](https://userscripts.dev-vfx.workers.dev)
-that lists them.
+A curated collection of userscripts, made for Tampermonkey, and
+[the website](https://userscripts.dev-vfx.workers.dev) that lists them.
 
 ## Install a script
 
