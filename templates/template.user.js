@@ -6,7 +6,7 @@
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
 // @match       https://example.com/*
-// @icon        https://example.com/favicon.ico
+// @icon        https://favicone.com/example.com
 // @run-at      document-end
 // @grant       none
 // @homepageURL https://github.com/vash-fiery/userscripts
