@@ -19,7 +19,7 @@ jobs:
     environment:
       name: production
     env:
-      CF_SEND_TELEMETRY: 'false'
+      CF_SEND_TELEMETRY: false
     steps:
       - uses: actions/checkout@v7
         with:
