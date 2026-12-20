@@ -36,7 +36,7 @@ jobs:
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: .cloudflare/output
+          path: dist/output
 
   deploy:
     name: Deploy
