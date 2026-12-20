@@ -62,3 +62,25 @@ jobs:
       - run: npm run build
       # Validates the Worker build without credentials or uploading.
       - run: npx cf deploy --prebuilt --dry-run
+
+  userscripts:
+    name: Userscripts in WebKit (iPhone)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:scripts
+      # The report holds an iPhone screenshot of each script.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: userscripts-webkit-report
+          path: playwright-report/
+          retention-days: 14
