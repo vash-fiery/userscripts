@@ -6,6 +6,9 @@ export default defineConfig({
   worker: {
     name: 'userscripts',
     compatibilityDate: '2026-12-01',
+    compatibilityFlags: [
+			"nodejs_compat",
+		],
     assets: {
       // Unknown paths fall back to index.html, so client-side routes such as
       // /script/raw-code-highlighter load the app.
