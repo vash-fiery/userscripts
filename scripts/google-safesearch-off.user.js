@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Google SafeSearch Off
 // @namespace   https://github.com/vash-fiery/userscripts
-// @version     1.0.0
+// @version     1.0.1
 // @description Forces safe=off on every Google search, including searches from the address bar, the search box and in-page navigation.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -32,8 +32,66 @@
     url.searchParams.set('safe', 'off');
     return url.href;
   }
+  // Redirect a search to safe=off once. If Google takes safe=off away
+  // again (SafeSearch locked by the network, school or account, or a
+  // change on Google's side), redirecting every time would loop forever. So
+  // the script notes each redirect, and each arrival on a safe=off page, and
+  // leaves the same search alone if it comes back without safe=off within
+  // GUARD_MS of either: that's Google sending it back, not a new search.
+  var GUARD_KEY = 'google-safesearch-off:redirect';
+  // Long enough for both redirects to load on a slow mobile connection.
+  var GUARD_MS = 30000;
+  function searchKey(href) {
+    // The query and the tab (images, news …), not Google's tracking
+    // params, which change from one load to the next.
+    var p = new URL(href).searchParams;
+    return [p.get('q') ?? p.get('as_q'), p.get('tbm'), p.get('udm')].join('|');
+  }
+  function noteSearch() {
+    try {
+      sessionStorage.setItem(
+        GUARD_KEY,
+        JSON.stringify({ key: searchKey(location.href), at: Date.now() }),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function sentBack() {
+    var last;
+    try {
+      last = JSON.parse(sessionStorage.getItem(GUARD_KEY));
+    } catch {
+      return false;
+    }
+    return (
+      !!last &&
+      last.key === searchKey(location.href) &&
+      Date.now() - last.at < GUARD_MS
+    );
+  }
   var fixed = withSafeOff(location.href);
-  if (fixed) location.replace(fixed);
+  if (fixed) {
+    if (sentBack()) {
+      console.warn(
+        '[Google SafeSearch Off] Google turned SafeSearch back on for this ' +
+          'search, so the script left it alone. SafeSearch may be locked by ' +
+          'your network or account.',
+      );
+    } else if (noteSearch()) {
+      location.replace(fixed);
+    } else {
+      // Without somewhere to note the redirect it couldn't be kept from
+      // looping, so there is no redirect then.
+      console.warn(
+        '[Google SafeSearch Off] Session storage is unavailable, so the ' +
+          'script did not redirect this search.',
+      );
+    }
+  } else if (location.pathname === SEARCH_PATH) {
+    noteSearch();
+  }
   for (const method of ['pushState', 'replaceState']) {
     const original = history[method];
     history[method] = function (state, title, url) {
