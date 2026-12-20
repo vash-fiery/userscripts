@@ -1,4 +1,4 @@
-[![Website](https://img.shields.io/badge/site-workers.dev-dc2626)](https://userscripts.dev-vfx.workers.dev) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml) [![Deploy](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/badge/site-workers.dev-dc2626)](https://userscripts.dev-vfx.workers.dev) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
 
 # userscripts
 
@@ -64,13 +64,16 @@ as "Settings menu").
 
 ### Deploying
 
-It's built and deployed with the Cloudflare CLI (`cf`) as an assets-only
-Worker. The Deploy workflow deploys every push to `main`. It needs two
-repository secrets:
+It's built with the Cloudflare CLI (`cf`) as an assets-only Worker and
+deployed by Cloudflare's Git integration (Workers Builds), not by a GitHub
+workflow:
 
-- `CLOUDFLARE_API_TOKEN`: an API token with the **Workers Scripts: Edit**
-  permission.
-- `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
+- every push to `main` runs `npm run build` and `npx cf deploy --prebuilt`;
+- every other branch gets a preview from `npx cf previews deploy`, linked in
+  a comment on its pull request.
+
+Those commands are set in the Worker's **Settings → Build** in the Cloudflare
+dashboard.
 
 To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 
@@ -88,10 +91,9 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | CI                 | pull requests, `main` | ESLint, Prettier check, typecheck, build, and a credential-free `cf deploy --dry-run`. |
 | Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.               |
 | PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                            |
-| Claude Code Review | pull requests         | Posts an automated code review.                                                        |
+| Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.    |
 | Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                          |
 | CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                 |
-| Deploy             | `main`, manual        | Builds and deploys the site to Cloudflare Workers.                                     |
 | Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                |
 
 **PR triage** gives every pull request:

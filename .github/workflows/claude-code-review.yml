@@ -42,9 +42,26 @@ jobs:
           additional_permissions: |
             actions: write
           restrict_untrusted_prs: false
-          plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
-          plugins: 'code-review@claude-code-plugins'
-          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
-          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+          # Findings are posted as inline comments only. A clean review posts
+          # nothing: no "No issues found" summary comment.
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request for real bugs and for breaks of the rules
+            in CLAUDE.md. Read the diff with `gh pr diff` and the PR with
+            `gh pr view`, and read whole files where you need context. For
+            scripts/*.user.js, also apply .claude/agents/userscript-reviewer.md.
+
+            Report each finding you are confident about as an inline comment
+            on the line it concerns, using
+            mcp__github_inline_comment__create_inline_comment. Leave out
+            style nits and anything Prettier or ESLint would catch.
+
+            If you find nothing worth reporting, post nothing at all: no
+            summary comment, no "no issues found" comment, no review.
+          claude_args: >-
+            --allowedTools
+            "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
