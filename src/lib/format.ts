@@ -26,11 +26,28 @@ export function formatDate(iso?: string) {
 }
 
 // "https://www.greasyfork.org/*" -> "greasyfork.org"; "*://*/*" -> "All sites".
+// A regex @include such as "/^https:\/\/www\.google\.(?:com?\.)?[a-z]{2,3}\//"
+// becomes "google.*": its literal host prefix, then a wildcard.
 export function siteLabel(pattern: string) {
   if (/^\*:\/\/\*\/\*$|^<all_urls>$/.test(pattern)) return 'All sites';
   if (pattern.startsWith('file://')) return 'Local files';
+  if (/^\/.+\/[a-z]*$/.test(pattern)) return regexSiteLabel(pattern);
   const host = pattern.match(/^[^:]+:\/\/([^/]+)/)?.[1] ?? pattern;
   return host.replace(/^(\*\.|www\.)/, '');
+}
+
+function regexSiteLabel(pattern: string) {
+  // Drop the slashes and anchors, unescape "\/" and "\.", then read the
+  // host up to the first path slash.
+  const body = pattern
+    .replace(/^\/\^?/, '')
+    .replace(/\/[a-z]*$/, '')
+    .replace(/\\([/.])/g, '$1');
+  const host = body.match(/^[^:]*:\/\/([^/]+)/)?.[1] ?? body;
+  // Keep the literal part before the first regex syntax character.
+  const literal = host.split(/[()[\]{}?*+|\\^$]/)[0].replace(/^www\./, '');
+  if (!literal) return 'Pattern';
+  return literal === host ? literal : `${literal.replace(/\.$/, '')}.*`;
 }
 
 export function sites(s: Userscript) {
