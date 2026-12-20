@@ -1,29 +1,37 @@
 # Notes for Claude
 
-Userscripts for Tampermonkey: sources in `src/`, esbuild bundles them into
-`scripts/`, and `tools/site.mjs` builds the website into `_site/`. The README
-has the full layout and workflow.
+Userscripts for Tampermonkey live in `scripts/` and are published as
+written. The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in
+`src/` and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub
+Pages under `/userscripts/`. The README has
+the full layout and workflow.
 
 ## Commands
 
 ```sh
 npm ci
-npm run build    # src/*.user.js -> scripts/; commit both
-npm run check    # what CI runs: fails if scripts/ is stale
-npm run site     # website -> _site/ (serve: python3 -m http.server -d _site)
-npx prettier --check src tools site .github README.md CLAUDE.md
+npm run dev      # site on :5173
+npm run check    # what CI runs: lint, format check, typecheck, build
+npm run format   # Prettier (sorts Tailwind classes too)
+npx cf deploy --prebuilt --dry-run   # validate the Worker build
 ```
 
 ## Gotchas
 
-- Always commit the rebuilt `scripts/` along with `src/` changes, and bump
-  `@version` on every published change to a script.
-- `site/style.css` has a dark `:root` and a light
-  `@media (prefers-color-scheme: light)` block that share some values. Edit
-  the theme you mean, not every match.
-- `.github/scripts/*.sh` run under `set -euo pipefail`. Check them with
-  `shellcheck` and `shfmt -d`, and test them with
-  `DRY_RUN=1 GH_REPO=vash-fiery/userscripts PR=<n>` before pushing.
+- Bump `@version` on every published change to a script. Never rename a
+  published script file, or change its `@name`, `@namespace`,
+  `@downloadURL` or `@updateURL`: installed copies update from
+  `raw.githubusercontent.com/.../main/scripts/<name>.user.js`.
+- This is a `cf` project (`cloudflare.config.ts`): don't add a Wrangler
+  config, and translate any Wrangler docs to `cf` commands.
+- The site is dark only. Theme tokens are in `src/index.css`; the red
+  accent is `--primary`. Add shadcn/ui components under
+  `src/components/ui/` (`components.json` is set up for the shadcn CLI).
+- The site can live under a base path (GitHub Pages). Write routes from the
+  root and pass them to `<Link>`, or wrap raw URLs with `withBase()` from
+  `src/lib/router.tsx`; never hard-code `/userscripts/`.
+- Site data comes from the `virtual:userscripts` module built by
+  `tools/userscripts.ts`; its type is `src/lib/userscript.ts`.
 - The PR triage labeler takes the type label from the PR title's
   conventional prefix or first verb ("Fix…", "Add…", "Remove…"), so start
   titles with a verb.
@@ -31,8 +39,8 @@ npx prettier --check src tools site .github README.md CLAUDE.md
 ## Reviewing scripts
 
 - Use the `userscript-reviewer` subagent (`.claude/agents/`) to review a
-  change to `src/` before opening a pull request. It is read-only and checks
-  metadata, the build and version rules, and Tampermonkey on iPhone Safari.
+  change to `scripts/` before opening a pull request. It is read-only and
+  checks metadata, the version rules, and Tampermonkey on iPhone Safari.
 
 ## Pull requests and commits
 
@@ -44,4 +52,4 @@ npx prettier --check src tools site .github README.md CLAUDE.md
   commit trailer.
 - Don't add a `Co-Authored-By: Claude …` trailer to commit messages.
 - If a tool appends a Claude Code footer to a pull request description anyway,
-  the PR triage workflow removes it (`.github/scripts/strip-footer.sh`).
+  the PR triage workflow removes it.

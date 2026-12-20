@@ -1,0 +1,37 @@
+# Labels from changed files and branch names, applied by the PR triage
+# workflow. Type labels (bug, enhancement, …) come from the PR title there.
+
+userscript:
+  - changed-files:
+      - any-glob-to-any-file: scripts/**
+
+website:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/**
+          - public/**
+          - index.html
+          - tools/**
+          - vite.config.ts
+          - cloudflare.config.ts
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.md']
+  - head-branch: ['^docs/']
+
+github actions:
+  - changed-files:
+      - any-glob-to-any-file: .github/workflows/**
+  - head-branch: ['^dependabot/github_actions/']
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: [package.json, package-lock.json]
+  - head-branch: ['^dependabot/', '^renovate/', '^deps/']
+
+accessibility:
+  - head-branch: ['^a11y/']
+
+claude:
+  - head-branch: ['^claude/']
