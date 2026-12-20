@@ -24,7 +24,7 @@ export default defineConfig([
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
-    files: ['*.{js,ts}', 'tools/**'],
+    files: ['*.{js,ts}', 'tools/**', 'tests/**'],
     languageOptions: { globals: globals.node },
   },
   {

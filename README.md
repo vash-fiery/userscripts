@@ -46,7 +46,22 @@ npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
 npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
 npm run check         # lint + format check + build, as CI runs them
+npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 ```
+
+### Userscript tests
+
+`tests/userscripts/` runs each script in WebKit, Safari's engine, on an
+emulated iPhone 15. The harness (`harness.ts`) loads a script the way
+Tampermonkey does: it reads the metadata block, downloads `@require` and
+`@resource` files, honours `@match`, `@include`, `@noframes` and `@run-at`,
+and provides the `GM_*` functions. Pages are served from fixtures, so the
+tests never reach Google or Greasy Fork. Install WebKit once with
+`npx playwright install --with-deps webkit`.
+
+This is not Tampermonkey on a real iPhone: test there before publishing a
+change. CI runs the tests on every pull request and uploads a report with an
+iPhone screenshot of each script.
 
 ## Website
 
@@ -89,15 +104,15 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Continuous integration
 
-| Workflow           | When                  | What it does                                                                           |
-| ------------------ | --------------------- | -------------------------------------------------------------------------------------- |
-| CI                 | pull requests, `main` | ESLint, Prettier check, typecheck, build, and a credential-free `cf deploy --dry-run`. |
-| Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.               |
-| PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                            |
-| Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.    |
-| Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                          |
-| CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                 |
-| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                |
+| Workflow           | When                  | What it does                                                                                                           |
+| ------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| CI                 | pull requests, `main` | ESLint, Prettier check, typecheck, build, a credential-free `cf deploy --dry-run`, and the userscript tests in WebKit. |
+| Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                               |
+| PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                                                            |
+| Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.                                    |
+| Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                                                          |
+| CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                                                 |
+| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                |
 
 **PR triage** gives every pull request:
 
@@ -134,7 +149,9 @@ check still reports formatting.
    the new file name. Keep `@grant none` unless the script needs specific
    `GM_*` APIs, and list only those.
 3. Add a row to the table above, and screenshots if you like.
-4. Bump `@version` on every published change so Tampermonkey picks up the update.
+4. Add `tests/userscripts/my-script.spec.ts`, with a fixture page for each
+   site the script runs on.
+5. Bump `@version` on every published change so Tampermonkey picks up the update.
    Never rename a published script's file, `@name` or `@namespace`.
 
 ## License

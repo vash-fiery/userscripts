@@ -14,6 +14,7 @@ npm run dev      # site on :5173
 npm run check    # what CI runs: lint, format check, typecheck, build
 npm run format   # Prettier (sorts Tailwind classes too)
 npx cf deploy --prebuilt --dry-run   # validate the Worker build
+npm run test:scripts   # userscripts in WebKit on an emulated iPhone
 ```
 
 ## Gotchas
@@ -37,6 +38,10 @@ npx cf deploy --prebuilt --dry-run   # validate the Worker build
   titles with a verb.
 
 ## Reviewing scripts
+
+- Every script has a spec in `tests/userscripts/`. Update it with the script,
+  and add one for a new script. Fixtures stand in for the real sites: don't
+  let a test reach the network except for `@require`/`@resource` downloads.
 
 - Use the `userscript-reviewer` subagent (`.claude/agents/`) to review a
   change to `scripts/` before opening a pull request. It is read-only and

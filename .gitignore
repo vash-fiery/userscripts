@@ -8,3 +8,5 @@ dist/
 .cloudflare/
 .dev.vars*
 *.tsbuildinfo
+test-results/
+playwright-report/
