@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Greasy Fork — shadcn/ui Dark
 // @namespace   https://vashfx.org/userscripts
-// @version     1.1.4
+// @version     1.1.5
 // @description A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author      Vash Fiery (VashFX)
 // @match       https://greasyfork.org/*
