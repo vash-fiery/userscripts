@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.1.3
+// @version     1.1.4
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -255,28 +255,98 @@
   }
 
   function detectLang(text) {
-    let lang = TYPE_MAP[contentType()] || EXT_MAP[extOf(location.href)] || '';
-
-    if (!lang) {
-      const t = text.trimStart();
-      if (/^[[{]/.test(t)) {
-        try {
-          JSON.parse(text);
-          lang = 'json';
-        } catch (e) {
-          /* not JSON */
-        }
-      }
-    }
-    if (!lang) {
-      try {
-        const r = hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS);
-        if (r.language && r.relevance >= 5) lang = r.language;
-      } catch (e) {
-        /* ignore */
-      }
-    }
+    const lang =
+      TYPE_MAP[contentType()] ||
+      EXT_MAP[extOf(location.href)] ||
+      guessLang(text, 5);
     return lang && hljs.getLanguage(lang) ? lang : '';
+  }
+
+  // Markers that settle the language on their own. highlight.js's
+  // auto-detection scores keywords, and on a short snippet that goes wrong:
+  // Go and Rust read as JavaScript, SCSS mixins as PHP.
+  const SIGNATURES = [
+    ['php', /^\s*<\?php\b/],
+    ['bash', /^#!.*\b(?:ba|z|da)?sh\b/],
+    ['python', /^#!.*\bpython/],
+    [
+      'go',
+      (t) =>
+        /\bfmt\.[A-Z]\w*\(/.test(t) ||
+        // := alone is also Makefile and Pascal, and a one-word package line
+        // also Kotlin, so each needs Go's func or quoted imports with it.
+        ((/^[ \t]*package[ \t]+[a-z_]\w*[ \t]*$/m.test(t) ||
+          /^[ \t]*\w+(?:[ \t]*,[ \t]*\w+)*[ \t]*:=/m.test(t)) &&
+          /\bfunc[ \t]|^[ \t]*import[ \t]+[("]/m.test(t)),
+    ],
+    [
+      'rust',
+      /\bfn\s+\w+\s*[(<]|\blet\s+mut\b|\b(?:println|print|eprintln|format|vec|panic|assert(?:_eq|_ne)?)!\s*[([]/,
+    ],
+    ['python', /^[ \t]*def[ \t]+\w+[ \t]*\(.*\)[ \t]*(?:->[^:\n]+)?:[ \t]*$/m],
+    ['scss', /^[ \t]*@(?:mixin|function)[ \t]+[\w-]+[ \t]*[({]/m],
+  ];
+
+  const CSS_FAMILY = ['css', 'scss', 'less'];
+  // Comments and strings, so "=>" in a content: value or the word function
+  // in a comment don't count as code.
+  const stripCode = (t) =>
+    t.replace(
+      /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g,
+      '',
+    );
+  // Words that only JavaScript uses this way. Not part of a name such as
+  // .return-link, $return or var(--x), nor SCSS's @function and @return.
+  // (A character class rather than a lookbehind, which needs iOS 16.4.)
+  const JS_SIGNS =
+    /(?:^|[^@\w$.#-])(?:function\s*\w*\s*\(|return\b(?!-)|(?:const|let|var)\s+[\w{[$]|console\.|import\s.+\bfrom\b)|=>/m;
+  // A guess that highlight.js scores highest but the text doesn't bear out.
+  // The CSS grammar reads bare names (a, b, i) as tag selectors, so a short
+  // JavaScript function scores as CSS unless CSS needs a declaration.
+  const PLAUSIBLE = {
+    css: (t) =>
+      /\{[^{}:]*[\w-]\s*:\s*[^{};\s][^{};]*[;}]/.test(t) &&
+      !JS_SIGNS.test(stripCode(t)),
+    json: (t) => isJSON(t),
+  };
+  PLAUSIBLE.scss = PLAUSIBLE.less = PLAUSIBLE.css;
+
+  function isJSON(text) {
+    if (!/^\s*[[{]/.test(text)) return false;
+    try {
+      JSON.parse(text);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Guesses the language of code with no type, extension or class to go by.
+  // minRelevance: how sure highlight.js has to be; markers always count.
+  function guessLang(text, minRelevance = 0) {
+    if (isJSON(text)) return 'json';
+    const sample = text.slice(0, 20000);
+    for (const [lang, sign] of SIGNATURES) {
+      if (typeof sign === 'function' ? sign(sample) : sign.test(sample))
+        return lang;
+    }
+    let candidates = AUTO_LANGS;
+    try {
+      // Detect on a slice: highlightAuto runs a full pass per language.
+      for (let tries = 0; tries < 3 && candidates.length; tries++) {
+        const r = hljs.highlightAuto(sample, candidates);
+        if (!r.language || r.relevance < minRelevance) return '';
+        const check = PLAUSIBLE[r.language];
+        if (!check || check(sample)) return r.language;
+        const family = CSS_FAMILY.includes(r.language)
+          ? CSS_FAMILY
+          : [r.language];
+        candidates = candidates.filter((l) => !family.includes(l));
+      }
+    } catch (e) {
+      /* ignore */
+    }
+    return '';
   }
 
   function looksMinified(text) {
@@ -661,12 +731,7 @@
           : null;
 
       try {
-        // Detect on a slice, then highlight once: highlightAuto on the
-        // whole block runs a full pass per candidate language.
-        const lang =
-          hinted ||
-          hljs.highlightAuto(text.slice(0, 20000), AUTO_LANGS).language ||
-          '';
+        const lang = hinted || guessLang(text);
         const html = lang
           ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
           : escapeHTML(text);

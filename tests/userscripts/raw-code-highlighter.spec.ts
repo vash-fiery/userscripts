@@ -15,6 +15,34 @@ const ARTICLE = `<!doctype html>
   return a + b;
 }</code></pre></body></html>`;
 
+// Code with no class, type or extension to say what it is, keyed by id.
+// The value's language is the id up to the first dash.
+const UNLABELLED: Record<string, string> = {
+  javascript: 'function add(a, b) {\n  return a + b;\n}',
+  css: '.card {\n  padding: 1rem;\n  color: #111;\n}',
+  // CSS with words or symbols JavaScript also uses.
+  'css-names': '.return-link { color: red; }\n.functions { margin: 0; }',
+  'css-comment': '/* helper function for the grid */\n.grid { display: grid; }',
+  'css-content': '.arrow::after { content: "=>"; color: red; }',
+  'scss-mixin': '@mixin center {\n  display: grid;\n}',
+  json: '{"name": "demo", "ok": true}',
+  python: 'def add(a, b):\n    return a + b',
+  go: 'func main() {\n\tfmt.Println("hi")\n}',
+  rust: 'fn main() {\n    println!("hi");\n}',
+};
+// Code that a loose Go check would claim: a Makefile and Kotlin.
+const NOT_GO: Record<string, string> = {
+  makefile: 'CC := gcc\nall:\n\t$(CC) main.c',
+  kotlin: 'package demo\n\nfun main() {\n  println("hi")\n}',
+};
+const escape = (s: string) =>
+  s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+const SNIPPETS = `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width"><title>Snippets</title></head>
+<body>${Object.entries({ ...UNLABELLED, ...NOT_GO })
+  .map(([lang, code]) => `<pre><code id="${lang}">${escape(code)}</code></pre>`)
+  .join('\n')}</body></html>`;
+
 test.beforeEach(async ({ context }) => {
   await installUserscript(context, 'raw-code-highlighter');
   await serve(context, {
@@ -27,6 +55,11 @@ test.beforeEach(async ({ context }) => {
       contentType: 'application/json',
     },
     'https://example.com/post': { body: ARTICLE },
+    'https://example.com/snippets': { body: SNIPPETS },
+    'https://example.com/paste/rust': {
+      body: UNLABELLED.rust,
+      contentType: 'text/plain',
+    },
   });
 });
 
@@ -98,6 +131,26 @@ test('can auto-highlight code on a site', async ({ page }) => {
   await expect(page.locator('pre code .hljs-keyword').first()).toHaveText(
     'function',
   );
+});
+
+test('detects the language of unlabelled code blocks', async ({ page }) => {
+  await page.goto('https://example.com/snippets');
+  await runMenuCommand(page, 'Highlight code blocks on this page');
+  for (const id of Object.keys(UNLABELLED)) {
+    const lang = id.split('-')[0];
+    await expect(page.locator(`#${id}`)).toHaveAttribute('data-rch', lang);
+  }
+  for (const id of Object.keys(NOT_GO)) {
+    await expect(page.locator(`#${id}`)).toHaveAttribute('data-rch', /./);
+    await expect(page.locator(`#${id}`)).not.toHaveAttribute('data-rch', 'go');
+  }
+});
+
+test('detects the language of a raw file with no extension', async ({
+  page,
+}) => {
+  await page.goto('https://example.com/paste/rust');
+  await expect(page.locator('#rch-pre code')).toHaveClass(/language-rust/);
 });
 
 test('screenshot', async ({ page }, testInfo) => {
