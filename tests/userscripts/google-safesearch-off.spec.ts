@@ -14,6 +14,48 @@ const GOOGLE_PAGE = `<!doctype html>
 </body></html>`;
 
 const google = { body: GOOGLE_PAGE };
+
+// Forms that trip up reading form.action and friends.
+const FORMS_PAGE = `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width"><title>Forms</title></head>
+<body>
+  <!-- A field named action shadows form.action; getAttribute likewise. -->
+  <form id="clobbered" action="/search" method="get">
+    <input name="q" value="clobbered">
+    <input type="hidden" name="action" value="x">
+    <input type="hidden" name="getAttribute" value="x">
+    <input type="hidden" name="querySelector" value="x">
+    <button type="submit">Go</button>
+  </form>
+  <form id="active" action="/search" method="get">
+    <input name="q" value="active">
+    <input type="hidden" name="safe" value="active">
+    <select name="safe"><option value="active" selected>On</option></select>
+    <button type="submit">Go</button>
+  </form>
+  <form id="formaction" action="/maps" method="get">
+    <input name="q" value="formaction">
+    <button id="to-search" type="submit" formaction="/search">Search</button>
+  </form>
+  <form id="to-maps" action="/search" method="get">
+    <input name="q" value="maps">
+    <button type="submit" formaction="/maps">Maps</button>
+  </form>
+  <form id="scripted" action="/search" method="get">
+    <input name="q" value="scripted">
+  </form>
+  <!-- The page cancels this submit, then submits the form itself later. -->
+  <form id="cancelled" action="/search" method="get"
+        onsubmit="event.preventDefault(); setTimeout(() => this.submit(), 50)">
+    <input name="q" value="cancelled">
+    <button type="submit" formaction="/maps">Maps</button>
+  </form>
+  <form id="outside" action="/maps" method="get">
+    <input name="q" value="outside">
+  </form>
+  <button id="outside-button" type="submit" form="outside" formaction="/search">Search</button>
+</body></html>`;
+const forms = { body: FORMS_PAGE };
 const safe = (url: string) => new URL(url).searchParams.getAll('safe');
 
 test.beforeEach(async ({ context }) => {
@@ -229,6 +271,89 @@ test('adds safe=off when the search box is submitted', async ({
   await page.fill('input[name="q"]', 'otters');
   await page.tap('button[type="submit"]');
   await page.waitForURL(/q=otters/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+});
+
+test('sends safe=off from forms whose fields shadow form.action', async ({
+  context,
+  page,
+}) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  // Clicked from the page: the getAttribute field shadows the form's
+  // getAttribute for Playwright's tap as well.
+  await page.evaluate(() =>
+    document.querySelector<HTMLButtonElement>('#clobbered button')!.click(),
+  );
+  await page.waitForURL(/q=clobbered/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+});
+
+test('replaces every safe value a form has', async ({ context, page }) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  await page.tap('#active button');
+  await page.waitForURL(/q=active/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+});
+
+test('follows a button’s formaction', async ({ context, page }) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  await page.tap('#to-search');
+  await page.waitForURL(/q=formaction/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+
+  await page.goto('https://www.google.com/forms');
+  await page.tap('#to-maps button');
+  await page.waitForURL(/\/maps/);
+  expect(safe(page.url())).toEqual([]);
+});
+
+test('sends safe=off from form.submit()', async ({ context, page }) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  await page.evaluate(() =>
+    (document.getElementById('scripted') as HTMLFormElement).submit(),
+  );
+  await page.waitForURL(/q=scripted/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+});
+
+test('forgets a button whose submit the page cancelled', async ({
+  context,
+  page,
+}) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  await page.tap('#cancelled button');
+  await page.waitForURL(/q=cancelled/);
+  expect(searches(requests).map(safe)).toEqual([['off']]);
+});
+
+test('follows a submit button outside its form', async ({ context, page }) => {
+  const requests = await serve(context, {
+    'https://www.google.com/forms': forms,
+    'https://www.google.com/*': google,
+  });
+  await page.goto('https://www.google.com/forms');
+  await page.tap('#outside-button');
+  await page.waitForURL(/q=outside/);
   expect(searches(requests).map(safe)).toEqual([['off']]);
 });
 
