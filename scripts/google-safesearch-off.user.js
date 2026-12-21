@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Google SafeSearch Off
 // @namespace   https://github.com/vash-fiery/userscripts
-// @version     1.0.1
+// @version     1.0.2
 // @description Forces safe=off on every Google search, including searches from the address bar, the search box and in-page navigation.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -111,26 +111,51 @@
     passive: true,
   });
   document.addEventListener('click', fixLink, true);
+  // Forms: set safe=off in the data the browser is about to send, rather
+  // than adding a field to the page. That replaces whatever safe value the
+  // form has, and covers form.submit() too, which fires no submit event.
+  //
+  // Read the form only through Element.prototype: a field named "action",
+  // "getAttribute" and so on shadows the property of that name on its form.
+  const getAttribute = Element.prototype.getAttribute;
+  let submitter = null;
   document.addEventListener(
     'submit',
     (event) => {
+      // The browser builds the form's data in the same task as the submit
+      // event (a microtask would run too soon). Forget the button after
+      // that, so a submit the page cancels doesn't leave it behind for a
+      // later form.submit().
+      submitter = event.submitter;
+      setTimeout(() => {
+        submitter = null;
+      }, 0);
+    },
+    true,
+  );
+  function sendsToSearch(form) {
+    // A button's formaction overrides the form's action.
+    const target =
+      (submitter &&
+        submitter.form === form &&
+        getAttribute.call(submitter, 'formaction')) ||
+      getAttribute.call(form, 'action') ||
+      location.href;
+    let url;
+    try {
+      url = new URL(target, document.baseURI);
+    } catch {
+      return false;
+    }
+    return url.origin === location.origin && url.pathname === SEARCH_PATH;
+  }
+  document.addEventListener(
+    'formdata',
+    (event) => {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement)) return;
-      const action = new URL(form.action || location.href, location.href);
-      if (
-        action.origin !== location.origin ||
-        action.pathname !== SEARCH_PATH
-      ) {
-        return;
-      }
-      let input = form.querySelector('input[name="safe"]');
-      if (!input) {
-        input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'safe';
-        form.append(input);
-      }
-      input.value = 'off';
+      const sends = form instanceof HTMLFormElement && sendsToSearch(form);
+      submitter = null;
+      if (sends) event.formData.set('safe', 'off');
     },
     true,
   );
