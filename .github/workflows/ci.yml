@@ -17,13 +17,15 @@ env:
   CF_SEND_TELEMETRY: 'false'
 
 jobs:
-  # Build runs on every change. Lint, Format, Typecheck and the WebKit tests
-  # run only when the change touches scripts/, and show as skipped otherwise.
+  # Build runs on every change. Lint, Format and Typecheck run when the
+  # change touches code they check; the WebKit tests only when it touches
+  # scripts/. Skipped jobs show as skipped.
   changes:
-    name: Userscript changes
+    name: Changed files
     runs-on: ubuntu-latest
     outputs:
       scripts: ${{ steps.diff.outputs.scripts }}
+      code: ${{ steps.diff.outputs.code }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,22 +36,29 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          # When there is nothing to compare with (a new branch, a force
-          # push), run everything rather than skip a check.
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            scripts=true
-          elif git diff --name-only "$BASE...$HEAD" -- scripts/ | grep -q .; then
-            scripts=true
-          else
-            scripts=false
-          fi
+          # Whether the change touches any of the given paths. When there is
+          # nothing to compare with (a new branch, a force push), say yes
+          # rather than skip a check.
+          touches() {
+            ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
+              git diff --name-only "$BASE...$HEAD" -- "$@" | grep -q .
+          }
+          scripts=false code=false
+          touches scripts/ && scripts=true
+          # What ESLint, Prettier and tsc check, and what changes how.
+          touches scripts/ templates/ src/ tools/ tests/ \
+            package.json package-lock.json .nvmrc 'tsconfig*.json' \
+            eslint.config.js .prettierrc.json .prettierignore \
+            vite.config.ts cloudflare.config.ts playwright.config.ts &&
+            code=true
           echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
-          echo "Changes scripts/: $scripts"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Changes scripts/: $scripts; changes code: $code"
 
   lint:
     name: Lint
     needs: changes
-    if: needs.changes.outputs.scripts == 'true'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -65,7 +74,7 @@ jobs:
   format:
     name: Format
     needs: changes
-    if: needs.changes.outputs.scripts == 'true'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -81,7 +90,7 @@ jobs:
   typecheck:
     name: Typecheck
     needs: changes
-    if: needs.changes.outputs.scripts == 'true'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
