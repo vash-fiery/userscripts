@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Google SafeSearch Off
 // @namespace   https://github.com/vash-fiery/userscripts
-// @version     1.0.2
+// @version     1.0.3
 // @description Forces safe=off on every Google search, including searches from the address bar, the search box and in-page navigation.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -29,57 +29,89 @@
       return null;
     }
     if (url.searchParams.getAll('safe').join() === 'off') return null;
-    url.searchParams.set('safe', 'off');
+    // Edit the query as text: searchParams.set() would re-encode all of it, and
+    // break accented letters in links that aren't UTF-8 (ie=ISO-8859-1).
+    url.search = url.search
+      .slice(1)
+      .split('&')
+      .filter((param) => param && param.split('=')[0] !== 'safe')
+      .concat('safe=off')
+      .join('&');
     return url.href;
   }
   // Redirect a search to safe=off once. If Google takes safe=off away
   // again (SafeSearch locked by the network, school or account, or a
   // change on Google's side), redirecting every time would loop forever. So
   // the script notes each redirect, and each arrival on a safe=off page, and
-  // leaves the same search alone if it comes back without safe=off within
-  // GUARD_MS of either: that's Google sending it back, not a new search.
+  // leaves the same search alone if Google sends it back without safe=off
+  // within GUARD_MS of either.
   var GUARD_KEY = 'google-safesearch-off:redirect';
   // Long enough for both redirects to load on a slow mobile connection.
   var GUARD_MS = 30000;
+  // Once a safe=off page has been open this long after loading, Google has
+  // accepted it, and the same search without safe=off is a new one.
+  var SETTLE_MS = 1000;
+  // Before that, a search with no referrer comes from the address bar, so
+  // it's a new one too. In case Google sends one back in either of these
+  // ways after all, this many redirects in a row still end the loop.
+  var MAX_NO_REFERRER = 3;
+  var MAX_SETTLED = 10;
   function searchKey(href) {
-    // The query and the tab (images, news …), not Google's tracking
-    // params, which change from one load to the next.
+    // What makes it the same search: the words, the tab (images, news …), the
+    // page and the filters. Not Google's tracking params, which change from
+    // one load to the next.
     var p = new URL(href).searchParams;
-    return [p.get('q') ?? p.get('as_q'), p.get('tbm'), p.get('udm')].join('|');
+    return ['q', 'tbm', 'udm', 'start', 'tbs']
+      .concat(['as_q', 'as_epq', 'as_oq', 'as_eq', 'as_sitesearch'])
+      .map((name) => p.get(name))
+      .join('|');
   }
-  function noteSearch() {
+  // The note about this search, if there is a recent one.
+  function lastNote() {
+    var last;
+    try {
+      last = JSON.parse(sessionStorage.getItem(GUARD_KEY));
+    } catch {
+      return null;
+    }
+    return last &&
+      last.key === searchKey(location.href) &&
+      Date.now() - last.at < GUARD_MS
+      ? last
+      : null;
+  }
+  function noteSearch(redirects, settled = false) {
     try {
       sessionStorage.setItem(
         GUARD_KEY,
-        JSON.stringify({ key: searchKey(location.href), at: Date.now() }),
+        JSON.stringify({
+          key: searchKey(location.href),
+          at: Date.now(),
+          redirects,
+          settled,
+        }),
       );
       return true;
     } catch {
       return false;
     }
   }
-  function sentBack() {
-    var last;
-    try {
-      last = JSON.parse(sessionStorage.getItem(GUARD_KEY));
-    } catch {
-      return false;
-    }
-    return (
-      !!last &&
-      last.key === searchKey(location.href) &&
-      Date.now() - last.at < GUARD_MS
-    );
-  }
+  var note = lastNote();
+  var redirects = note?.redirects ?? 0;
+  var sentBack =
+    note &&
+    (note.settled
+      ? redirects >= MAX_SETTLED
+      : document.referrer || redirects >= MAX_NO_REFERRER);
   var fixed = withSafeOff(location.href);
   if (fixed) {
-    if (sentBack()) {
+    if (sentBack) {
       console.warn(
         '[Google SafeSearch Off] Google turned SafeSearch back on for this ' +
           'search, so the script left it alone. SafeSearch may be locked by ' +
           'your network or account.',
       );
-    } else if (noteSearch()) {
+    } else if (noteSearch(redirects + 1)) {
       location.replace(fixed);
     } else {
       // Without somewhere to note the redirect it couldn't be kept from
@@ -90,7 +122,12 @@
       );
     }
   } else if (location.pathname === SEARCH_PATH) {
-    noteSearch();
+    noteSearch(redirects);
+    window.addEventListener('load', () =>
+      setTimeout(() => {
+        if (location.pathname === SEARCH_PATH) noteSearch(redirects, true);
+      }, SETTLE_MS),
+    );
   }
   for (const method of ['pushState', 'replaceState']) {
     const original = history[method];

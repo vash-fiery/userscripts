@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Greasy Fork — shadcn/ui Dark
 // @namespace   https://vashfx.org/userscripts
-// @version     1.1.5
+// @version     1.1.6
 // @description A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
 // @author      Vash Fiery (VashFX)
 // @match       https://greasyfork.org/*
@@ -129,7 +129,10 @@ const css = String.raw`
 }
 
 /* ---------- base (Tailwind preflight-lite, scoped to what GF needs) ---------- */
-html { background: hsl(var(--background)); -webkit-text-size-adjust: 100%; }
+html {
+  background: hsl(var(--background)); -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 7.5rem;          /* keeps linked comments clear of the sticky header */
+}
 body {
   font-family: var(--font-sans) !important;
   font-size: 0.9375rem; line-height: 1.6;
@@ -270,12 +273,12 @@ input[type=submit], input[type=button], input[type=reset], button:not(.modal__cl
 }
 input[type=submit]:hover, input[type=button]:hover, button:not(.modal__close):not(.discussion-subscription-links button):hover,
 .list-option-button:hover, .modal__btn:hover { background: hsl(var(--accent)) !important; }
-/* primary */
-form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit],
+/* primary (the long .modal__accept selector outranks the button rules above) */
+form.new_user input[type=submit], .modal__footer .modal__btn.modal__accept, .post-reply input[type=submit],
 .edit-comment-form input[type=submit], form input[type=submit][name=commit] {
   background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; border-color: transparent !important;
 }
-form.new_user input[type=submit]:hover, .modal__accept:hover, .post-reply input[type=submit]:hover,
+form.new_user input[type=submit]:hover, .modal__footer .modal__btn.modal__accept:hover, .post-reply input[type=submit]:hover,
 form input[type=submit][name=commit]:hover { background: hsl(var(--primary) / 0.9) !important; }
 .list-option-button { display: flex; height: auto; padding: 0.5rem 1rem; text-decoration: none; }
 .discussion-subscription-links button { color: hsl(var(--foreground)) !important; text-underline-offset: 4px; }
@@ -374,7 +377,7 @@ pre {
   font-family: var(--font-mono) !important; font-size: 0.8125rem; line-height: 1.6; overflow: auto;
 }
 .code-container pre.prettyprint { border: 1px solid hsl(var(--border)) !important; padding: 0.75rem 0 !important; }
-.prettyprint ol.linenums { color: hsl(240 5% 40%); margin: 0; padding-left: 4em; }
+.prettyprint ol.linenums { color: hsl(240 5% 40%); margin: 0; padding-left: 5em; }
 .prettyprint li.L0, .prettyprint li.L1, .prettyprint li.L2, .prettyprint li.L3, .prettyprint li.L4,
 .prettyprint li.L5, .prettyprint li.L6, .prettyprint li.L7, .prettyprint li.L8, .prettyprint li.L9 { background: transparent !important; list-style-type: decimal; }
 .prettyprint li:hover { background: hsl(var(--muted) / 0.45) !important; }
@@ -388,6 +391,26 @@ pre {
 .prettyprint .pun, .prettyprint .opn, .prettyprint .clo { color: hsl(240 5% 65%) !important; }
 #ace-editor.ace-tm, #ace-editor.ace-tm .ace_scroller { background-color: hsl(240 6% 5%) !important; border-radius: var(--radius); border-color: hsl(var(--border)) !important; }
 #ace-editor.ace-tm .ace_gutter { background: hsl(var(--card)) !important; color: hsl(240 5% 40%) !important; }
+/* The site only has dark editor colours for phones in dark mode, so set them
+   all: this theme is dark in light mode too. */
+#ace-editor.ace-tm { color: hsl(240 5% 84%); }
+#ace-editor.ace-tm .ace_cursor { color: hsl(var(--foreground)); }
+#ace-editor.ace-tm .ace_gutter-active-line { background-color: hsl(var(--muted)); }
+#ace-editor.ace-tm .ace_print-margin { background: hsl(var(--border)); }
+#ace-editor.ace-tm .ace_indent-guide { opacity: 0.1; }
+#ace-editor.ace-tm .ace_invisible { color: hsl(240 5% 40%); }
+#ace-editor.ace-tm .ace_fold { background-color: hsl(217 91% 60%); }
+#ace-editor.ace-tm .ace_marker-layer .ace_selection { background: hsl(217 60% 35% / 0.6); }
+#ace-editor.ace-tm .ace_marker-layer .ace_active-line { background: hsl(var(--foreground) / 0.05); }
+#ace-editor.ace-tm .ace_marker-layer .ace_bracket { border: 1px solid hsl(240 5% 40%); }
+#ace-editor.ace-tm .ace_marker-layer .ace_selected-word { background: hsl(var(--muted)); border: 1px solid hsl(240 5% 34%); }
+#ace-editor.ace-tm :is(.ace_storage, .ace_keyword, .ace_meta.ace_tag) { color: hsl(270 95% 80%); }
+#ace-editor.ace-tm :is(.ace_constant, .ace_constant.ace_numeric, .ace_constant.ace_language, .ace_constant.ace_library, .ace_constant.ace_buildin) { color: hsl(27 96% 68%); }
+#ace-editor.ace-tm :is(.ace_support.ace_function, .ace_support.ace_constant, .ace_support.ace_type, .ace_support.ace_class, .ace_variable, .ace_entity.ace_name.ace_function) { color: hsl(199 89% 70%); }
+#ace-editor.ace-tm .ace_keyword.ace_operator { color: hsl(240 5% 65%); }
+#ace-editor.ace-tm :is(.ace_string, .ace_string.ace_regex, .ace_string.ace_regexp) { color: hsl(142 69% 64%); }
+#ace-editor.ace-tm :is(.ace_comment, .ace_comment.ace_doc, .ace_comment.ace_doc.ace_tag) { color: hsl(240 5% 58%); }
+#ace-editor.ace-tm .ace_invalid { background-color: hsl(0 84% 60% / 0.15); color: hsl(0 91% 71%); }
 
 /* diffs */
 .diff ul { background: hsl(240 6% 5%) !important; border-radius: var(--radius); }
@@ -527,7 +550,7 @@ input[type=submit]:active, input[type=button]:active, button:not(.modal__close):
 }
 
 /* primary buttons: bright beveled */
-form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit],
+form.new_user input[type=submit], .modal__footer .modal__btn.modal__accept, .post-reply input[type=submit],
 .edit-comment-form input[type=submit], form input[type=submit][name=commit],
 .install-link, .install-link:visited, .install-link:hover {
   background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%) !important;
@@ -536,7 +559,7 @@ form.new_user input[type=submit], .modal__accept, .post-reply input[type=submit]
   box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgb(0 0 0 / 0.12), 0 1px 1px rgb(0 0 0 / 0.5), 0 6px 14px -4px rgb(0 0 0 / 0.6) !important;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6) !important;
 }
-.install-link:active, .modal__accept:active, form.new_user input[type=submit]:active {
+.install-link:active, .modal__footer .modal__btn.modal__accept:active, form.new_user input[type=submit]:active {
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.25) !important;
   background: linear-gradient(180deg, #e4e4e7, #f4f4f5) !important;
 }
@@ -580,7 +603,8 @@ pre, .code-container pre.prettyprint, #ace-editor.ace-tm {
 }
 
 /* =====================================================================
-   MOBILE (Greasy Fork's own breakpoint is 800px)
+   MOBILE (Greasy Fork's own breakpoints are 920px for the header and 800px
+   for the rest. An iPhone in landscape can be wider than either.)
    ===================================================================== */
 html { -webkit-tap-highlight-color: transparent; }
 a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-sidebar { touch-action: manipulation; }
@@ -592,12 +616,12 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   .list-option-button:hover, .modal__btn:hover, .external-login:hover { filter: none; }
 }
 
-@media screen and (max-width: 800px) {
-  body { font-size: 0.9375rem; }
+/* header: the site swaps its nav for the menu button at 920px */
+@media screen and (max-width: 920px) {
+  html { scroll-padding-top: calc(4.5rem + env(safe-area-inset-top)); }
 
   /* page gutters */
   body > .width-constraint, #main-header .width-constraint { margin-left: 0.75rem !important; margin-right: 0.75rem !important; }
-  .script-list-description { padding: 0 0.25rem !important; margin: 0.75rem 0; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
 
   /* compact header */
   #main-header { padding: max(0.375rem, env(safe-area-inset-top)) 0 0.375rem !important; }
@@ -634,6 +658,33 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   #mobile-nav nav li.multi-link-nav { padding: 0.75rem 0.875rem !important; }
   #mobile-nav nav li.multi-link-nav a { min-height: 0; padding: 0 !important; font-weight: 600; }
   #mobile-nav nav select { margin: 0.5rem 0.25rem !important; width: calc(100% - 0.5rem); }
+}
+
+/* The full-size header would cover a third of a phone in landscape. */
+@media screen and (min-width: 921px) and (max-height: 500px) {
+  html { scroll-padding-top: 0.75rem; }
+  #main-header { position: relative; }
+}
+
+/* touch sizes: small screens, and any touch screen however wide */
+@media screen and (max-width: 800px), (pointer: coarse) {
+  /* forms: 16px stops iOS from zooming on focus */
+  input[type=text], input[type=email], input[type=password], input[type=search], input[type=url],
+  input[type=number], input:not([type]), select, textarea { font-size: 16px !important; min-height: 2.75rem; }
+  input[type=submit], input[type=button], button:not(.modal__close):not(.discussion-subscription-links button), .list-option-button { min-height: 2.75rem; font-size: 0.9375rem; }
+  #nav-user-info select, #nav-user-info input { font-size: 16px !important; }
+
+  /* pagination: tappable */
+  .pagination > a, .pagination > em, .pagination > span, .pagy > a { min-width: 2.75rem; height: 2.75rem; }
+
+  /* theme toggle */
+  #gf-shadcn-toggle { width: 2.75rem; height: 2.75rem; }
+}
+
+@media screen and (max-width: 800px) {
+  body { font-size: 0.9375rem; }
+
+  .script-list-description { padding: 0 0.25rem !important; margin: 0.75rem 0; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
 
   /* cards */
   .script-list, .discussion-list, .text-content, .user-list, .notification-list, #script-info {
@@ -702,18 +753,9 @@ a, button, input, select, textarea, .mobile-nav-opener, .open-sidebar, .close-si
   .discussion-meta { font-size: 0.75rem; }
   .comment { padding: 0.875rem 1rem; }
 
-  /* forms: 16px stops iOS from zooming on focus */
-  input[type=text], input[type=email], input[type=password], input[type=search], input[type=url],
-  input[type=number], input:not([type]), select, textarea { font-size: 16px !important; min-height: 2.75rem; }
-  input[type=submit], input[type=button], button:not(.modal__close):not(.discussion-subscription-links button), .list-option-button { min-height: 2.75rem; font-size: 0.9375rem; }
-  #nav-user-info select, #nav-user-info input { font-size: 16px !important; }
-
-  /* pagination: tappable */
-  .pagination > a, .pagination > em, .pagination > span, .pagy > a { min-width: 2.75rem; height: 2.75rem; }
-
   /* code */
   pre, code { font-size: 0.75rem; }
-  .prettyprint ol.linenums { padding-left: 3em; }
+  .prettyprint ol.linenums { padding-left: 5em; }
 
   /* dialogs become bottom sheets */
   .modal__container, dialog {
