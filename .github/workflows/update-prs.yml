@@ -1,0 +1,79 @@
+name: Update PRs
+
+# When main changes, merges it into the branch of every open pull request
+# that targets main, like the "Update branch" button.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write
+
+# Never cancel a run between updating a branch and starting its CI. Of the
+# runs that queue up meanwhile only the newest is kept, which is enough.
+concurrency:
+  group: update-prs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Merge main into open PRs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', base: 'main', per_page: 100,
+            });
+            const failed = [];
+            for (const pr of pulls) {
+              const name = `#${pr.number} (${pr.head.ref})`;
+              // This token can't push to a fork.
+              if (pr.head.repo?.full_name !== `${owner}/${repo}`) {
+                core.info(`${name}: skipped, its branch is in a fork`);
+                continue;
+              }
+              let merge;
+              try {
+                merge = await github.rest.repos.merge({
+                  owner, repo, base: pr.head.ref, head: 'main',
+                  // [dependabot skip] lets Dependabot keep rebasing its own
+                  // branches, which it stops doing after anyone else commits.
+                  commit_message:
+                    `Merge branch 'main' into ${pr.head.ref}` +
+                    (pr.user?.login === 'dependabot[bot]'
+                      ? '\n\n[dependabot skip]'
+                      : ''),
+                });
+              } catch (error) {
+                if (error.status === 409) {
+                  core.warning(`${name}: conflicts with main, update it by hand`);
+                } else {
+                  core.error(`${name}: not updated: ${error.message}`);
+                  failed.push(name);
+                }
+                continue;
+              }
+              if (merge.status === 204) {
+                core.info(`${name}: already up to date`);
+                continue;
+              }
+              core.info(`${name}: updated`);
+              // A commit made with this token starts no workflows, so start
+              // CI for it. Its results show on the pull request.
+              try {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: 'ci.yml', ref: pr.head.ref,
+                  inputs: { base: context.sha },
+                });
+              } catch (error) {
+                core.error(`${name}: updated, but CI didn't start: ${error.message}`);
+                failed.push(name);
+              }
+            }
+            if (failed.length) core.setFailed(`Failed: ${failed.join(', ')}`);

@@ -109,6 +109,7 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | CI                 | pull requests, `main` | Build and a credential-free `cf deploy --dry-run` on every change; ESLint, Prettier check and typecheck when code or its config changes; the userscript tests in WebKit when `scripts/` changes. |
 | Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                                                                                                         |
 | PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                                                                                                                                      |
+| Update PRs         | `main`                | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                         |
 | Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                                                              |
 | Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                                                                                                                                    |
 | CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                                                                                                                           |
@@ -136,6 +137,11 @@ Labels are only ever added, so labels set by hand stay.
 Triage and Format skip fork and Dependabot pull requests, which get a
 read-only token; Dependabot labels and assigns its own PRs, and CI's Format
 check still reports formatting.
+
+Update PRs skips fork branches, which it can't push to, and leaves a PR that
+conflicts with `main` for you to update, with a warning in its run. Only CI
+runs on the updated branch: GitHub doesn't start the other workflows for a
+commit made by a workflow.
 
 ## Adding a script
 
