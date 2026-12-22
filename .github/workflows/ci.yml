@@ -17,8 +17,49 @@ env:
   CF_SEND_TELEMETRY: 'false'
 
 jobs:
+  # Build runs on every change. Lint, Format and Typecheck run when the
+  # change touches code they check; the WebKit tests only when it touches
+  # scripts/. Skipped jobs show as skipped.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      scripts: ${{ steps.diff.outputs.scripts }}
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Whether the change touches any of the given paths. When there is
+          # nothing to compare with (a new branch, a force push) or git
+          # fails, say yes rather than skip a check.
+          touches() {
+            ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
+              ! git diff --quiet "$BASE...$HEAD" -- "$@"
+          }
+          scripts=false code=false
+          touches scripts/ && scripts=true
+          # What ESLint, Prettier and tsc check, and what changes how.
+          touches scripts/ templates/ src/ tools/ tests/ public/ \
+            index.html components.json \
+            package.json package-lock.json .nvmrc 'tsconfig*.json' \
+            eslint.config.js .prettierrc.json .prettierignore \
+            vite.config.ts cloudflare.config.ts playwright.config.ts &&
+            code=true
+          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Changes scripts/: $scripts; changes code: $code"
+
   lint:
     name: Lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +74,8 @@ jobs:
 
   format:
     name: Format
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,8 +88,24 @@ jobs:
       - run: npm ci
       - run: npm run format:check
 
+  typecheck:
+    name: Typecheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
   build:
-    name: Typecheck and build
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -59,12 +118,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # The build alone: Typecheck is its own job (npm run build runs both).
+      - run: npx cf build
       # Validates the Worker build without credentials or uploading.
       - run: npx cf deploy --prebuilt --dry-run
 
   userscripts:
     name: Userscripts in WebKit (iPhone)
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
