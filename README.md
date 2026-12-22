@@ -104,15 +104,15 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Continuous integration
 
-| Workflow           | When                  | What it does                                                                                                           |
-| ------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| CI                 | pull requests, `main` | ESLint, Prettier check, typecheck, build, a credential-free `cf deploy --dry-run`, and the userscript tests in WebKit. |
-| Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                               |
-| PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                                                            |
-| Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.                                    |
-| Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                                                          |
-| CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                                                 |
-| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                |
+| Workflow           | When                                                   | What it does                                                                                                           |
+| ------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| CI                 | pull requests and `main` pushes that change `scripts/` | ESLint, Prettier check, typecheck, build, a credential-free `cf deploy --dry-run`, and the userscript tests in WebKit. |
+| Format             | pull requests                                          | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                               |
+| PR triage          | pull requests                                          | Adds labels and assigns the PR (see below).                                                                            |
+| Claude Code Review | pull requests                                          | Reviews the PR and posts inline comments for real problems only; silent when clean.                                    |
+| Claude Code        | `@claude` mentions                                     | Runs Claude Code on an issue or pull request.                                                                          |
+| CodeQL             | pull requests, `main`                                  | Security analysis of the TypeScript and the workflows.                                                                 |
+| Pages              | `main`, manual                                         | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                |
 
 **PR triage** gives every pull request:
 

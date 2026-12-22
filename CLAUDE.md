@@ -11,7 +11,7 @@ the full layout and workflow.
 ```sh
 npm ci
 npm run dev      # site on :5173
-npm run check    # what CI runs: lint, format check, typecheck, build
+npm run check    # what CI runs on scripts/ changes: lint, format check, typecheck, build
 npm run format   # Prettier (sorts Tailwind classes too)
 npx cf deploy --prebuilt --dry-run   # validate the Worker build
 npm run test:scripts   # userscripts in WebKit on an emulated iPhone

@@ -1,10 +1,14 @@
 name: CI
 
+# Only for changes to the userscripts. Changes to anything else, the site
+# included, don't run these checks.
 on:
   push:
     branches: [main]
+    paths: ['scripts/**']
   pull_request:
     branches: [main]
+    paths: ['scripts/**']
 
 permissions:
   contents: read
