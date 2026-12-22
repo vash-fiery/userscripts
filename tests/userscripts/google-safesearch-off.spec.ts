@@ -240,6 +240,28 @@ test('redirects the same search typed again right away', async ({
   }
 });
 
+test('redirects the same search from another Google page', async ({
+  context,
+  page,
+}) => {
+  await serve(context, { 'https://www.google.com/*': google });
+  // More times than a search with no referrer may be redirected in a row.
+  for (let i = 0; i < 5; i++) {
+    await page.goto('https://www.google.com/');
+    // From the page's own script, so there is a referrer and no link to fix.
+    await page.evaluate(() => {
+      location.href = '/search?q=test';
+    });
+    await page.waitForURL(/safe=off/);
+    // Until the safe=off page counts as accepted.
+    await page.waitForFunction(() =>
+      sessionStorage
+        .getItem('google-safesearch-off:redirect')
+        ?.includes('"settled":true'),
+    );
+  }
+});
+
 test('redirects another page or filter of the same search', async ({
   context,
   page,

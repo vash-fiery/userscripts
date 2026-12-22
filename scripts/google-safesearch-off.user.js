@@ -48,10 +48,14 @@
   var GUARD_KEY = 'google-safesearch-off:redirect';
   // Long enough for both redirects to load on a slow mobile connection.
   var GUARD_MS = 30000;
-  // A search that Google sends back has a referrer; one from the address bar
-  // has none, so it's a new search even if it's the same words. Should Google
-  // ever send no referrer, this many redirects in a row still end the loop.
-  var MAX_REDIRECTS = 3;
+  // Once a safe=off page has been open this long after loading, Google has
+  // accepted it, and the same search without safe=off is a new one.
+  var SETTLE_MS = 1000;
+  // Before that, a search with no referrer comes from the address bar, so
+  // it's a new one too. In case Google sends one back in either of these
+  // ways after all, this many redirects in a row still end the loop.
+  var MAX_NO_REFERRER = 3;
+  var MAX_SETTLED = 10;
   function searchKey(href) {
     // What makes it the same search: the words, the tab (images, news …), the
     // page and the filters. Not Google's tracking params, which change from
@@ -76,7 +80,7 @@
       ? last
       : null;
   }
-  function noteSearch(redirects) {
+  function noteSearch(redirects, settled = false) {
     try {
       sessionStorage.setItem(
         GUARD_KEY,
@@ -84,6 +88,7 @@
           key: searchKey(location.href),
           at: Date.now(),
           redirects,
+          settled,
         }),
       );
       return true;
@@ -93,9 +98,14 @@
   }
   var note = lastNote();
   var redirects = note?.redirects ?? 0;
+  var sentBack =
+    note &&
+    (note.settled
+      ? redirects >= MAX_SETTLED
+      : document.referrer || redirects >= MAX_NO_REFERRER);
   var fixed = withSafeOff(location.href);
   if (fixed) {
-    if (note && (document.referrer || redirects >= MAX_REDIRECTS)) {
+    if (sentBack) {
       console.warn(
         '[Google SafeSearch Off] Google turned SafeSearch back on for this ' +
           'search, so the script left it alone. SafeSearch may be locked by ' +
@@ -113,6 +123,11 @@
     }
   } else if (location.pathname === SEARCH_PATH) {
     noteSearch(redirects);
+    window.addEventListener('load', () =>
+      setTimeout(() => {
+        if (location.pathname === SEARCH_PATH) noteSearch(redirects, true);
+      }, SETTLE_MS),
+    );
   }
   for (const method of ['pushState', 'replaceState']) {
     const original = history[method];
