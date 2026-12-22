@@ -229,6 +229,66 @@ test('redirects the same search again later', async ({ context, page }) => {
   await page.waitForURL(/safe=off/);
 });
 
+test('redirects the same search typed again right away', async ({
+  context,
+  page,
+}) => {
+  await serve(context, { 'https://www.google.com/*': google });
+  for (let i = 0; i < 2; i++) {
+    await page.goto('https://www.google.com/search?q=test');
+    await page.waitForURL(/safe=off/);
+  }
+});
+
+test('redirects another page or filter of the same search', async ({
+  context,
+  page,
+}) => {
+  await serve(context, { 'https://www.google.com/*': google });
+  await page.goto('https://www.google.com/search?q=test');
+  await page.waitForURL(/safe=off/);
+  // From the page's own script, so there is a referrer and no link to fix.
+  for (const param of ['tbs=qdr:d', 'start=10']) {
+    await page.evaluate((p) => {
+      location.href = `/search?q=test&${p}`;
+    }, param);
+    await page.waitForURL(new RegExp(`${param}.*safe=off`));
+  }
+});
+
+test('stops redirecting even if Google sends no referrer', async ({
+  browser,
+}, testInfo) => {
+  // A context of its own, so there's no referrer when the userscript runs.
+  const context = await browser.newContext(testInfo.project.use);
+  await context.addInitScript(() => {
+    Object.defineProperty(document, 'referrer', { value: '' });
+  });
+  await installUserscript(context, 'google-safesearch-off');
+  const requests = await serve(
+    context,
+    lockedGoogle((url) => url.href.replace('safe=off', 'safe=active')),
+  );
+  const page = await context.newPage();
+  await page.goto('https://www.google.com/search?q=test');
+  await page.waitForTimeout(2500);
+  const count = searches(requests).length;
+  expect(count).toBeLessThanOrEqual(7);
+  await page.waitForTimeout(500);
+  expect(searches(requests)).toHaveLength(count);
+  await context.close();
+});
+
+test('keeps the encoding of the rest of the search', async ({
+  context,
+  page,
+}) => {
+  await serve(context, { 'https://www.google.com/*': google });
+  await page.goto('https://www.google.com/search?ie=ISO-8859-1&q=caf%E9');
+  await page.waitForURL(/safe=off/);
+  expect(page.url()).toContain('q=caf%E9&');
+});
+
 test('still redirects other searches after Google sent one back', async ({
   context,
   page,

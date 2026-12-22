@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Raw Code Highlighter
 // @namespace   https://vashfx.org/
-// @version     1.1.4
+// @version     1.1.5
 // @description Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 // @author      Vash Fiery
 // @license     GPL-3.0-or-later
@@ -159,7 +159,19 @@
     patch: 'diff',
     graphql: 'graphql',
     gql: 'graphql',
+    txt: 'plaintext',
+    text: 'plaintext',
+    log: 'plaintext',
+    csv: 'plaintext',
+    tsv: 'plaintext',
   };
+
+  // Files with no extension that hold prose, which highlight.js would guess a
+  // language for: LICENSE, COPYING, README, LICENSE-MIT …
+  const PROSE_FILE =
+    /\/(?:licen[cs]e|copying|copyright|notice|authors|contributors|readme|changelog)(?:-[\w.]+)?$/i;
+  // class="language-none" and the like: the page says it isn't code.
+  const PLAIN_HINTS = ['none', 'plain'];
 
   const BEAUTIFIABLE = [
     'json',
@@ -223,6 +235,20 @@
     return n;
   };
 
+  // Limits a highlight.js theme to the blocks this script highlights, so it
+  // doesn't recolour code that the site highlights itself.
+  const scopeTheme = (css) =>
+    css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[^{}]+(?=\{)/g, (selectors) =>
+      selectors
+        .split(',')
+        .map((s) =>
+          /\.hljs(?![\w-])/.test(s)
+            ? s.replace(/\.hljs(?![\w-])/g, '.hljs.rch-hl')
+            : `.rch-hl ${s.trim()}`,
+        )
+        .join(','),
+    );
+
   let themeInjected = false;
   function injectTheme() {
     if (themeInjected) return;
@@ -236,8 +262,8 @@
       /* ignore */
     }
     GM_addStyle(
-      `@media (prefers-color-scheme: light){${light}}\n` +
-        `@media (prefers-color-scheme: dark){${dark}}`,
+      `@media (prefers-color-scheme: light){${scopeTheme(light)}}\n` +
+        `@media (prefers-color-scheme: dark){${scopeTheme(dark)}}`,
     );
   }
 
@@ -258,6 +284,7 @@
     const lang =
       TYPE_MAP[contentType()] ||
       EXT_MAP[extOf(location.href)] ||
+      (PROSE_FILE.test(location.pathname) && 'plaintext') ||
       guessLang(text, 5);
     return lang && hljs.getLanguage(lang) ? lang : '';
   }
@@ -379,7 +406,12 @@
         ['javascript', 'typescript', 'json'].includes(lang) &&
         typeof js_beautify === 'function'
       )
-        return js_beautify(text, opts);
+        // e4x is js-beautify's switch for JSX. Only for files that are JSX: in
+        // others, < is more likely a comparison or a type.
+        return js_beautify(text, {
+          ...opts,
+          e4x: /^[jt]sx$/.test(extOf(location.href)),
+        });
       if (lang === 'xml' && typeof html_beautify === 'function')
         return html_beautify(text, opts);
     } catch (e) {
@@ -442,7 +474,9 @@
 
     const type = contentType();
     if (type === 'text/html' || type.includes('xhtml')) {
-      // A real HTML page: only treat it as raw if it's literally just one <pre>.
+      // A real HTML page: only treat it as raw if it's literally just one <pre>
+      // of plain text. Links, images or colours inside it mean it's a page.
+      if (pre.childElementCount) return null;
       const kids = [...body.children].filter(
         (e) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT'].includes(e.tagName),
       );
@@ -478,6 +512,11 @@
     }
     #rch-bar button[aria-pressed="true"] { background: #0969da; border-color: #0969da; color: #fff; }
     #rch-bar button:disabled { opacity: .4; cursor: default; }
+    /* 44px tap targets on touch screens */
+    @media (pointer: coarse) {
+      #rch-bar { gap: 8px; }
+      #rch-bar button { min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 15px; touch-action: manipulation; }
+    }
     #rch-view {
       display: flex; align-items: flex-start;
       font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -546,7 +585,7 @@
     gutter.setAttribute('aria-hidden', 'true');
     const pre = el('pre', { id: 'rch-pre' });
     const code = el('code', {
-      className: 'hljs' + (lang ? ' language-' + lang : ''),
+      className: 'hljs rch-hl' + (lang ? ' language-' + lang : ''),
     });
     pre.appendChild(code);
     view.append(gutter, pre);
@@ -682,77 +721,172 @@
   // ---------------------------------------------------------------------------
   // Code blocks on regular pages (opt-in per site, or on demand)
   // ---------------------------------------------------------------------------
+  // The page's own block is never rewritten: frameworks such as React keep
+  // references to the text nodes in it, and would go on updating nodes that
+  // are no longer shown. Instead the highlighted code goes in a copy next to
+  // it, and the original is hidden while the copy is up to date.
+  // block -> { text, copy, hidden }
+  const shown = new Map();
   // Text each block had on the last auto pass, to wait until it settles.
   const lastSeen = new WeakMap();
   let retryTimer = null;
 
-  // auto: called by the page watcher. Then a block is only highlighted once
-  // its text is the same on two passes, so blocks that a page is still
-  // filling in (streamed answers, framework re-renders) are left alone until
-  // they are done.
-  function highlightPageBlocks(root = document, { auto = false } = {}) {
-    injectTheme();
-    let count = 0;
-    let waiting = false;
-    root.querySelectorAll('pre code, pre').forEach((node) => {
-      if (node.dataset.rch !== undefined) return; // already decided
-      if (node.tagName === 'PRE' && node.querySelector('code')) return;
-      // Never rewrite code the user is editing: the markup would end up in
-      // what they save.
-      if (node.isContentEditable || node.closest('textarea')) return;
-      if (
-        node.classList.contains('hljs') ||
-        node.querySelector('span[class]')
-      ) {
-        node.dataset.rch = 'skip'; // site already highlights
-        return;
-      }
+  // The block's code, or null if it holds elements other than line breaks:
+  // the copy would lose links, copy buttons or one-element-per-line layouts.
+  function codeText(node) {
+    let text = '';
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) text += child.data;
+      else if (child.nodeName === 'BR') text += '\n';
+      else if (child.nodeType === Node.ELEMENT_NODE) return null;
+    }
+    return text;
+  }
 
-      const text = node.textContent;
-      if (!text.trim()) return; // may be filled in later
-      if (text.length > 200000) {
-        node.dataset.rch = 'skip';
-        return;
-      }
-      if (auto && lastSeen.get(node) !== text) {
-        lastSeen.set(node, text);
-        waiting = true;
-        return;
-      }
+  // A new element that looks like the page's, without its id or data.
+  function emptyCopy(node) {
+    const copy = el(node.tagName, { className: node.className });
+    copy.style.cssText = node.style.cssText;
+    return copy;
+  }
 
-      const hint = (
-        (node.className || '') +
-        ' ' +
-        ((node.parentElement && node.parentElement.className) || '')
-      ).match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i);
-      const hinted =
-        hint && hljs.getLanguage(hint[1].toLowerCase())
-          ? hint[1].toLowerCase()
-          : null;
+  function showCopy(node, text, code) {
+    // Copy the whole <pre> when the block is all there is in it. Then the
+    // page's <pre> still holds the code once, for the site's copy button.
+    const pre = node.parentElement;
+    const whole =
+      node.tagName === 'CODE' &&
+      pre?.tagName === 'PRE' &&
+      [...pre.childNodes].every(
+        (n) => n === node || (n.nodeType !== 1 && !n.textContent.trim()),
+      );
+    const hidden = whole ? pre : node;
+    let copy = code;
+    if (whole) {
+      copy = emptyCopy(pre);
+      copy.append(code);
+    }
+    copy.dataset.rchCopy = '';
+    hidden.after(copy);
+    hidden.dataset.rchHidden = '';
+    shown.set(node, { text, copy, hidden });
+    watchShown();
+  }
 
-      try {
-        const lang = hinted || guessLang(text);
-        const html = lang
-          ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
-          : escapeHTML(text);
-        node.dataset.rch = lang || 'plain';
-        if (!setHTML(node, html)) {
-          node.dataset.rch = 'skip'; // Trusted Types blocked it
-          return;
-        }
-        node.classList.add('hljs');
-        count++;
-      } catch (e) {
-        node.dataset.rch = 'skip';
+  function removeCopy(node) {
+    const { copy, hidden } = shown.get(node);
+    shown.delete(node);
+    copy.remove();
+    delete hidden.dataset.rchHidden;
+    delete node.dataset.rch;
+  }
+
+  // When the page changes a block that is shown as a copy, show the page's
+  // version again right away, and highlight that once it settles.
+  let shownWatcher = null;
+  function watchShown() {
+    if (shownWatcher) return;
+    GM_addStyle('[data-rch-hidden] { display: none !important; }');
+    shownWatcher = new MutationObserver((records) => {
+      const changed = new Set();
+      let removed = false;
+      for (const { target, removedNodes } of records) {
+        if (removedNodes.length) removed = true;
+        for (let n = target; n; n = n.parentNode)
+          if (shown.has(n)) changed.add(n);
+      }
+      if (removed)
+        for (const [node, { copy }] of shown)
+          if (!node.isConnected || !copy.isConnected) changed.add(node);
+      for (const node of changed) {
+        removeCopy(node);
+        if (node.isConnected) highlightBlock(node, true);
       }
     });
-    if (waiting) {
-      clearTimeout(retryTimer);
-      retryTimer = setTimeout(
-        () => highlightPageBlocks(root, { auto: true }),
-        800,
-      );
+    shownWatcher.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }
+
+  // Blocks to look at again once their text has had time to settle.
+  const waiting = new Set();
+  function retryLater(node) {
+    waiting.add(node);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => {
+      const nodes = [...waiting];
+      waiting.clear();
+      for (const n of nodes) if (n.isConnected) highlightBlock(n, true);
+    }, 800);
+  }
+
+  // auto: not asked for by the user. Then a block is only highlighted once
+  // its text is the same on two passes, so blocks that a page is still
+  // filling in (streamed answers, framework re-renders) are left alone until
+  // they are done. Returns whether it highlighted the block.
+  function highlightBlock(node, auto) {
+    if (node.dataset.rch !== undefined) return false; // already decided
+    if (node.closest('[data-rch-copy]')) return false; // our own copy
+    if (node.tagName === 'PRE' && node.querySelector('code')) return false;
+    // Never touch code the user is editing.
+    if (node.isContentEditable || node.closest('textarea')) return false;
+    if (node.classList.contains('hljs') || node.querySelector('span[class]')) {
+      node.dataset.rch = 'skip'; // site already highlights
+      return false;
     }
+
+    const text = codeText(node);
+    if (text === null || !text.trim()) return false; // may change later
+    if (text.length > 200000) {
+      node.dataset.rch = 'skip';
+      return false;
+    }
+    if (auto && lastSeen.get(node) !== text) {
+      lastSeen.set(node, text);
+      retryLater(node);
+      return false;
+    }
+
+    const hint = (
+      (node.className || '') +
+      ' ' +
+      ((node.parentElement && node.parentElement.className) || '')
+    )
+      .match(/(?:^|\s)(?:lang(?:uage)?-)([\w+#-]+)/i)?.[1]
+      .toLowerCase();
+
+    try {
+      const lang = PLAIN_HINTS.includes(hint)
+        ? 'plaintext'
+        : hint && hljs.getLanguage(hint)
+          ? hint
+          : guessLang(text);
+      const html = lang
+        ? hljs.highlight(text, { language: lang, ignoreIllegals: true }).value
+        : escapeHTML(text);
+      const code = emptyCopy(node);
+      code.classList.add('hljs', 'rch-hl');
+      if (!setHTML(code, html)) {
+        node.dataset.rch = 'skip'; // Trusted Types blocked it
+        return false;
+      }
+      injectTheme();
+      node.dataset.rch = lang || 'plain';
+      showCopy(node, text, code);
+      return true;
+    } catch (e) {
+      node.dataset.rch = 'skip';
+      return false;
+    }
+  }
+
+  function highlightPageBlocks({ auto = false } = {}) {
+    let count = 0;
+    document.querySelectorAll('pre code, pre').forEach((node) => {
+      if (highlightBlock(node, auto)) count++;
+    });
     return count;
   }
 
@@ -768,7 +902,7 @@
       timer = setTimeout(
         () => {
           timer = null;
-          highlightPageBlocks(document, { auto: true });
+          highlightPageBlocks({ auto: true });
         },
         now - first > 2000 ? 0 : 400,
       );
@@ -793,7 +927,7 @@
   const isAuto = autoSites.includes(host);
 
   if (isAuto && document.body) {
-    highlightPageBlocks(document, { auto: true });
+    highlightPageBlocks({ auto: true });
     watchPage();
   }
 
