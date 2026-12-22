@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The Update PRs workflow starts CI on the branches it updates.
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Commit to compare with. Empty runs every check.
+        required: false
 
 permissions:
   contents: read
@@ -33,7 +39,7 @@ jobs:
           persist-credentials: false
       - id: diff
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           # Whether the change touches any of the given paths. When there is
