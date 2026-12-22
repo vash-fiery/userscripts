@@ -37,11 +37,11 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           # Whether the change touches any of the given paths. When there is
-          # nothing to compare with (a new branch, a force push), say yes
-          # rather than skip a check.
+          # nothing to compare with (a new branch, a force push) or git
+          # fails, say yes rather than skip a check.
           touches() {
             ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
-              git diff --name-only "$BASE...$HEAD" -- "$@" | grep -q .
+              ! git diff --quiet "$BASE...$HEAD" -- "$@"
           }
           scripts=false code=false
           touches scripts/ && scripts=true
