@@ -46,7 +46,8 @@ jobs:
           scripts=false code=false
           touches scripts/ && scripts=true
           # What ESLint, Prettier and tsc check, and what changes how.
-          touches scripts/ templates/ src/ tools/ tests/ \
+          touches scripts/ templates/ src/ tools/ tests/ public/ \
+            index.html components.json \
             package.json package-lock.json .nvmrc 'tsconfig*.json' \
             eslint.config.js .prettierrc.json .prettierignore \
             vite.config.ts cloudflare.config.ts playwright.config.ts &&
