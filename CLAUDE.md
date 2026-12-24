@@ -1,53 +1,17 @@
 # Notes for Claude
 
-Userscripts for Tampermonkey live in `scripts/` and are published as
-written. The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in
-`src/` and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub
-Pages under `/userscripts/`. The README has
-the full layout and workflow.
+@AGENTS.md
 
-## Commands
-
-```sh
-npm ci
-npm run dev      # site on :5173
-npm run check    # lint, format check, typecheck, build (CI: build on every
-                 # change; the rest when code or config changes)
-npm run format   # Prettier (sorts Tailwind classes too)
-npx cf deploy --prebuilt --dry-run   # validate the Worker build
-npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: when
-                       # scripts/ changes)
-```
-
-## Gotchas
-
-- Bump `@version` on every published change to a script. Never rename a
-  published script file, or change its `@name`, `@namespace`,
-  `@downloadURL` or `@updateURL`: installed copies update from
-  `raw.githubusercontent.com/.../main/scripts/<name>.user.js`.
-- This is a `cf` project (`cloudflare.config.ts`): don't add a Wrangler
-  config, and translate any Wrangler docs to `cf` commands.
-- The site is dark only. Theme tokens are in `src/index.css`; the red
-  accent is `--primary`. Add shadcn/ui components under
-  `src/components/ui/` (`components.json` is set up for the shadcn CLI).
-- The site can live under a base path (GitHub Pages). Write routes from the
-  root and pass them to `<Link>`, or wrap raw URLs with `withBase()` from
-  `src/lib/router.tsx`; never hard-code `/userscripts/`.
-- Site data comes from the `virtual:userscripts` module built by
-  `tools/userscripts.ts`; its type is `src/lib/userscript.ts`.
-- The PR triage labeler takes the type label from the PR title's
-  conventional prefix or first verb ("Fix…", "Add…", "Remove…"), so start
-  titles with a verb.
+The shared rules are in `AGENTS.md`, imported above, and the task guides in
+`SKILLS.md`. Put new project rules there; keep only what is specific to
+Claude here.
 
 ## Reviewing scripts
 
-- Every script has a spec in `tests/userscripts/`. Update it with the script,
-  and add one for a new script. Fixtures stand in for the real sites: don't
-  let a test reach the network except for `@require`/`@resource` downloads.
-
-- Use the `userscript-reviewer` subagent (`.claude/agents/`) to review a
-  change to `scripts/` before opening a pull request. It is read-only and
-  checks metadata, the version rules, and Tampermonkey on iPhone Safari.
+- Use the `claude-code[bot]` subagent
+  (`.claude/agents/userscript-reviewer.md`) to review a change to `scripts/`
+  before opening a pull request. It checks metadata, the version rules, and
+  Tampermonkey on iPhone Safari, and reports findings without changing files.
 
 ## Pull requests and commits
 
