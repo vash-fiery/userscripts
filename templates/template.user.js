@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        My Script
-// @namespace   https://vashfx.org/userscripts
+// @namespace   https://www.vashfx.org/userscripts
 // @version     0.1.0
 // @description What the script does, in one sentence.
 // @author      Vash Fiery
