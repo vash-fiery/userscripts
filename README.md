@@ -2,8 +2,8 @@
 
 # userscripts
 
-A curated collection of userscripts, made for Tampermonkey, and
-[the website](https://userscripts.dev-vfx.workers.dev) that lists them.
+A curated collection of userscripts, made for Tampermonkey in Safari on iOS,
+and [the website](https://userscripts.dev-vfx.workers.dev) that lists them.
 
 ## Install a script
 
@@ -15,11 +15,11 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 
 ## Scripts
 
-| Script                                                                                        | Description                                                                   | Install                                                                                                         |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Greasy Fork — shadcn/ui Dark                                                                  | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
-| [Google SafeSearch Off](https://userscripts.dev-vfx.workers.dev/script/google-safesearch-off) | Forces `safe=off` on every Google search.                                     | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/google-safesearch-off.user.js)  |
-| Raw Code Highlighter                                                                          | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
+| Script                                                                                                | Description                                                                   | Install                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Greasy Fork — shadcn/ui Dark](https://userscripts.dev-vfx.workers.dev/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| [Google SafeSearch Off](https://userscripts.dev-vfx.workers.dev/script/google-safesearch-off)         | Forces `safe=off` on every Google search.                                     | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/google-safesearch-off.user.js)  |
+| [Raw Code Highlighter](https://userscripts.dev-vfx.workers.dev/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
 
 ## Repository layout
 
@@ -29,8 +29,12 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `templates/template.user.js` | Starting point for a new script.                                            |
 | `src/`                       | The website: React, Tailwind CSS v4 and shadcn/ui components.               |
 | `public/`                    | Static files, `_headers` and screenshots (`public/screenshots/<name>/`).    |
+| `tests/userscripts/`         | A WebKit spec for each script, and the harness that loads it.               |
 | `tools/userscripts.ts`       | Vite plugin that reads the scripts' metadata blocks for the site.           |
 | `cloudflare.config.ts`       | The Worker: assets only, with single-page-app routing.                      |
+| `AGENTS.md`, `CLAUDE.md`     | Rules for coding agents; `CLAUDE.md` adds the ones for Claude.              |
+| `SKILLS.md`                  | Step-by-step guides for common tasks.                                       |
+| `.claude/agents/`            | The subagent that reviews changes to `scripts/`.                            |
 
 ## Development
 
@@ -45,7 +49,7 @@ npm run typecheck     # tsc
 npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
 npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
-npm run check         # lint + format check + build, as CI runs them
+npm run check         # lint, format check, typecheck and build
 npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 ```
 
@@ -54,14 +58,15 @@ npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 `tests/userscripts/` runs each script in WebKit, Safari's engine, on an
 emulated iPhone 15. The harness (`harness.ts`) loads a script the way
 Tampermonkey does: it reads the metadata block, downloads `@require` and
-`@resource` files, honours `@match`, `@include`, `@noframes` and `@run-at`,
-and provides the `GM_*` functions. Pages are served from fixtures, so the
+`@resource` files, honours `@match`, `@include`, `@exclude`, `@noframes` and
+`@run-at`, and provides the `GM_*` functions. Pages are served from fixtures, so the
 tests never reach Google or Greasy Fork. Install WebKit once with
 `npx playwright install --with-deps webkit`.
 
 This is not Tampermonkey on a real iPhone: test there before publishing a
-change. CI runs the tests on every pull request and uploads a report with an
-iPhone screenshot of each script.
+change. CI runs the tests when `scripts/` changes and uploads a report with an
+iPhone screenshot of each script. It skips them for a change to only the specs
+or the harness, so run those yourself.
 
 ## Website
 
@@ -104,16 +109,16 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Continuous integration
 
-| Workflow           | When                  | What it does                                                                                                                                                                                     |
-| ------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CI                 | pull requests, `main` | Build and a credential-free `cf deploy --dry-run` on every change; ESLint, Prettier check and typecheck when code or its config changes; the userscript tests in WebKit when `scripts/` changes. |
-| Format             | pull requests         | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                                                                                                         |
-| PR triage          | pull requests         | Adds labels and assigns the PR (see below).                                                                                                                                                      |
-| Update PRs         | `main`                | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                         |
-| Claude Code Review | pull requests         | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                                                              |
-| Claude Code        | `@claude` mentions    | Runs Claude Code on an issue or pull request.                                                                                                                                                    |
-| CodeQL             | pull requests, `main` | Security analysis of the TypeScript and the workflows.                                                                                                                                           |
-| Pages              | `main`, manual        | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                                                                                          |
+| Workflow           | When                          | What it does                                                                                                                                                                                     |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CI                 | pull requests, `main`         | Build and a credential-free `cf deploy --dry-run` on every change; ESLint, Prettier check and typecheck when code or its config changes; the userscript tests in WebKit when `scripts/` changes. |
+| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                                                                                                         |
+| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                      |
+| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                         |
+| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                                                              |
+| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request.                                                                                                                                                    |
+| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows.                                                                                                                                           |
+| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                                                                                          |
 
 **PR triage** gives every pull request:
 
@@ -145,6 +150,9 @@ commit made by a workflow.
 
 ## Adding a script
 
+[SKILLS.md](SKILLS.md) has the detailed guides for adding, changing and
+testing a script. In short:
+
 1. Copy the template, using a lowercase, hyphenated name:
 
    ```sh
@@ -156,9 +164,10 @@ commit made by a workflow.
    `GM_*` APIs, and list only those.
 3. Add a row to the table above, and screenshots if you like.
 4. Add `tests/userscripts/my-script.spec.ts`, with a fixture page for each
-   site the script runs on.
+   site the script runs on, and run `npm run test:scripts`.
 5. Bump `@version` on every published change so Tampermonkey picks up the update.
-   Never rename a published script's file, `@name` or `@namespace`.
+   Never change a published script's file name, `@name`, `@namespace`,
+   `@downloadURL` or `@updateURL`.
 
 ## License
 
