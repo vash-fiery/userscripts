@@ -1,25 +1,25 @@
-[![Website](https://img.shields.io/badge/site-workers.dev-dc2626)](https://userscripts.dev-vfx.workers.dev) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/site-github.io-dc2626)](https://vash-fiery.github.io/userscripts/) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
 
 # userscripts
 
 A curated collection of userscripts, made for Tampermonkey in Safari on iOS,
-and [the website](https://userscripts.dev-vfx.workers.dev) that lists them.
+and [the website](https://vash-fiery.github.io/userscripts/) that lists them.
 
 ## Install a script
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) for Safari from the App Store and turn it on in Safari's extensions settings.
-2. Open a script's **Install** link on [the website](https://userscripts.dev-vfx.workers.dev) or below.
+2. Open a script's **Install** link on [the website](https://vash-fiery.github.io/userscripts/) or below.
 3. Review it and confirm on Tampermonkey's install page.
 
 Installed scripts update automatically from `main` through their `@updateURL`.
 
 ## Scripts
 
-| Script                                                                                                | Description                                                                   | Install                                                                                                         |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [Greasy Fork — shadcn/ui Dark](https://userscripts.dev-vfx.workers.dev/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
-| [Google SafeSearch Off](https://userscripts.dev-vfx.workers.dev/script/google-safesearch-off)         | Forces `safe=off` on every Google search.                                     | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/google-safesearch-off.user.js)  |
-| [Raw Code Highlighter](https://userscripts.dev-vfx.workers.dev/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
+| Script                                                                                                 | Description                                                                   | Install                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Greasy Fork — shadcn/ui Dark](https://vash-fiery.github.io/userscripts/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
+| [Google SafeSearch Off](https://vash-fiery.github.io/userscripts/script/google-safesearch-off)         | Forces `safe=off` on every Google search.                                     | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/google-safesearch-off.user.js)  |
+| [Raw Code Highlighter](https://vash-fiery.github.io/userscripts/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
 
 ## Repository layout
 
@@ -70,8 +70,7 @@ or the harness, so run those yourself.
 
 ## Website
 
-Live at <https://userscripts.dev-vfx.workers.dev> (Cloudflare Workers) and
-<https://vash-fiery.github.io/userscripts/> (GitHub Pages).
+Live at <https://vash-fiery.github.io/userscripts/>.
 
 The site lists every script in `scripts/` with search, and gives each one a
 page at `/script/<name>` with its screenshots, the sites it runs on, its
