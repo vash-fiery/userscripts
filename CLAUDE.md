@@ -1,10 +1,12 @@
 # Notes for Claude
 
-Userscripts for Tampermonkey live in `scripts/` and are published as
-written. The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in
-`src/` and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub
-Pages under `/userscripts/`. The README has
-the full layout and workflow.
+Userscripts for Tampermonkey in Safari on iOS live in `scripts/` and are
+published as written. That is the only target: don't add code, docs or site
+copy for other userscript managers or browsers.
+
+The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in `src/`
+and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub Pages
+under `/userscripts/`. The README has the full layout and workflow.
 
 ## Commands
 
@@ -14,9 +16,11 @@ npm run dev      # site on :5173
 npm run check    # lint, format check, typecheck, build (CI: build on every
                  # change; the rest when code or config changes)
 npm run format   # Prettier (sorts Tailwind classes too)
-npx cf deploy --prebuilt --dry-run   # validate the Worker build
-npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: when
-                       # scripts/ changes)
+npx cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
+npx playwright install --with-deps webkit   # once, before test:scripts
+npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
+                       # when scripts/ changes, so run it yourself after
+                       # changing tests/ or playwright.config.ts)
 ```
 
 ## Gotchas
@@ -38,16 +42,23 @@ npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: when
 - The PR triage labeler takes the type label from the PR title's
   conventional prefix or first verb ("Fix…", "Add…", "Remove…"), so start
   titles with a verb.
+- Workflows push to open PR branches: Format commits Prettier and ESLint
+  fixes, and Update PRs merges `main` in. Fetch and merge the branch before
+  pushing to it again.
+- Keep TypeScript below 6.1 until `typescript-eslint` supports newer
+  versions: `npm ci` fails otherwise (see `.github/dependabot.yml`).
 
-## Reviewing scripts
+## Changing scripts
 
+- Start a new script from `templates/template.user.js` and add it to the
+  README's Scripts table; "Adding a script" there has the full steps.
 - Every script has a spec in `tests/userscripts/`. Update it with the script,
   and add one for a new script. Fixtures stand in for the real sites: don't
   let a test reach the network except for `@require`/`@resource` downloads.
-
-- Use the `userscript-reviewer` subagent (`.claude/agents/`) to review a
-  change to `scripts/` before opening a pull request. It is read-only and
-  checks metadata, the version rules, and Tampermonkey on iPhone Safari.
+- Use the `claude-code[bot]` subagent
+  (`.claude/agents/userscript-reviewer.md`) to review a change to `scripts/`
+  before opening a pull request. It checks metadata, the version rules, and
+  Tampermonkey on iPhone Safari, and reports findings without changing files.
 
 ## Pull requests and commits
 
