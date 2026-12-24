@@ -24,8 +24,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 2. Fill in the metadata block. Point `@downloadURL` and `@updateURL` at the
    new file name, and keep `@match` as narrow as the script allows.
 3. Keep `@grant none` unless the script needs `GM_*` functions, and then list
-   only the ones it calls. Pin `@require` and `@resource` URLs to an exact
-   version.
+   only the ones it calls.
 4. Write the script for Safari on iPhone: nothing that works only on hover or
    from the keyboard, tap targets of at least 44 by 44 pixels, and inputs with
    a `font-size` of at least 16px, or Safari zooms in on focus.
