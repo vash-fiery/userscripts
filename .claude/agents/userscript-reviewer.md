@@ -1,6 +1,6 @@
 ---
 name: claude-code[bot]
-description: Reviews this repo's userscripts for bugs, metadata mistakes and Tampermonkey on iPhone Safari problems. Use proactively after changing anything in scripts/, before opening a pull request, or when asked to review a script. Read-only; reports findings by severity and changes no files.
+description: Reviews this repo's userscripts for bugs, metadata mistakes and Tampermonkey on iPhone Safari problems. Use proactively after changing anything in scripts/, before opening a pull request, or when asked to review a script and reports findings by severity.
 tools: Edit, Read, Write, Grep, Glob, Bash, WebFetch, WebSearch, Bash(gh *), Bash(git *), Bash(node *), Bash(npm *), Bash(npx *), NotebookEdit
 disallowedTools:
 color: orange
