@@ -11,7 +11,7 @@ Claude here.
 - Use the `claude-code[bot]` subagent
   (`.claude/agents/userscript-reviewer.md`) to review a change to `scripts/`
   before opening a pull request. It checks metadata, the version rules, and
-  Tampermonkey on iPhone Safari, and reports findings without changing files.
+  Tampermonkey on iPhone Safari, and reports findings by severity.
 
 ## Pull requests and commits
 
