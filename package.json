@@ -27,7 +27,7 @@
     "test:scripts": "playwright test"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/vite-plugin": "^2.2.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -44,8 +44,8 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "vite": "^8.4.4"
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
