@@ -40,7 +40,7 @@ updates:
       dependencies:
         dependency-type: 'production'
     #ignore:
-      # typescript-eslint needs typescript <6.1.0, so npm ci fails on anything
-      # newer. Remove this once its peer range accepts TypeScript 7.
-      # - dependency-name: 'typescript'
-      #  versions: ['>=6.1.0']
+    # typescript-eslint needs typescript <6.1.0, so npm ci fails on anything
+    # newer. Remove this once its peer range accepts TypeScript 7.
+    # - dependency-name: 'typescript'
+    #  versions: ['>=6.1.0']
