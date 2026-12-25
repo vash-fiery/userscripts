@@ -17,8 +17,7 @@ under `/userscripts/`. The README has the full layout and workflow.
 ```sh
 npm ci
 npm run dev      # site on :5173
-npm run check    # lint, format check, typecheck, build (CI: build on every
-                 # change; the rest when code or config changes)
+npm run check    # lint, format check, typecheck, build (CI runs the same)
 npm run format   # Prettier (sorts Tailwind classes too)
 npx cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
 npx playwright install --with-deps webkit   # once, before test:scripts
