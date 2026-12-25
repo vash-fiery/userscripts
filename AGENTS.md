@@ -32,7 +32,11 @@ npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
 - Bump `@version` on every published change to a script. Never rename a
   published script file, or change its `@name`, `@namespace`,
   `@downloadURL` or `@updateURL`: installed copies update from
-  `raw.githubusercontent.com/.../main/scripts/<name>.user.js`.
+  `raw.githubusercontent.com/.../main/scripts/<name>.user.js`. CI and
+  `npm run check:scripts` (part of `npm run check`) fail on any of these.
+- `npm run check:scripts` compares with your local `origin/main`: run
+  `git fetch origin main` first. Without that ref it passes without checking
+  anything.
 - This is a `cf` project (`cloudflare.config.ts`): don't add a Wrangler
   config, and translate any Wrangler docs to `cf` commands.
 - The site is dark only. Theme tokens are in `src/index.css`; the red
@@ -43,9 +47,14 @@ npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
   `src/lib/router.tsx`; never hard-code `/userscripts/`.
 - Site data comes from the `virtual:userscripts` module built by
   `tools/userscripts.ts`; its type is `src/lib/userscript.ts`.
+- Metadata blocks are parsed in two places: `parseMeta()` in
+  `tools/userscripts.ts` (the site and the version check) and
+  `parseMetadata()` in `tests/userscripts/harness.ts` (the tests). Keep them
+  in step.
 - The PR triage labeler takes the type label from the PR title's
-  conventional prefix or first verb ("Fix…", "Add…", "Remove…"), so start
-  titles with a verb.
+  conventional prefix or first verb ("Fix…", "Add…", "Remove…",
+  "Document…"), so start titles with a verb. "Update…" counts as an
+  enhancement, even for a change to the docs.
 - Workflows push to open PR branches: Format commits Prettier and ESLint
   fixes, and Update PRs merges `main` in. Fetch and merge the branch before
   pushing to it again.

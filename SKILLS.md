@@ -10,6 +10,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 | [Test a userscript](#test-a-userscript)           | A script, its spec or the harness changed  |
 | [Change the website](#change-the-website)         | Anything in `src/`, `public/` or `tools/`  |
 | [Add script screenshots](#add-script-screenshots) | A script's page on the site needs pictures |
+| [Change a workflow](#change-a-workflow)           | Anything in `.github/workflows/` changes   |
 | [Open a pull request](#open-a-pull-request)       | The work is ready for review               |
 
 ## Add a userscript
@@ -24,7 +25,9 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 2. Fill in the metadata block. Point `@downloadURL` and `@updateURL` at the
    new file name, and keep `@match` as narrow as the script allows.
 3. Keep `@grant none` unless the script needs `GM_*` functions, and then list
-   only the ones it calls.
+   only the ones it calls. Give `@require` and `@resource` URLs an exact
+   version, and add the globals a library defines to `eslint.config.js`, or
+   lint fails.
 4. Write the script for Safari on iPhone: nothing that works only on hover or
    from the keyboard, tap targets of at least 44 by 44 pixels, and inputs with
    a `font-size` of at least 16px, or Safari zooms in on focus.
@@ -40,6 +43,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    functions the script now calls.
 3. Bump `@version`, or installed copies won't update. Leave the file name,
    `@name`, `@namespace`, `@downloadURL` and `@updateURL` alone.
+   `npm run check:scripts` checks both against `origin/main`.
 4. If the script reads stored settings, keep the old keys and values working.
 5. Update the script's spec and [test it](#test-a-userscript).
 6. Update the README's Scripts table if the description no longer fits.
@@ -87,12 +91,26 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    `01-settings-menu.png` shows as "Settings menu".
 3. Check the script's page at `/script/<name>` with `npm run dev`.
 
+## Change a workflow
+
+1. Give every job a `timeout-minutes`, and only the `permissions` it needs.
+2. Pin an action from outside GitHub to a commit, with its version in a
+   comment. Dependabot updates both.
+3. Fork and Dependabot pull requests get a read-only token and no Actions
+   secrets, so skip them in a job that writes.
+4. A commit pushed with the workflow's own token doesn't get its checks by
+   itself. Start `ci.yml` on the branch after pushing, as Format and
+   Update PRs do.
+5. Claude Code Review doesn't run on a pull request that changes
+   `claude-code-review.yml`, so check that change on the next one.
+6. Update the README's Continuous integration section.
+
 ## Open a pull request
 
-1. Run `npm run format`, then `npm run check`.
-2. If `scripts/`, `tests/` or `playwright.config.ts` changed, run
-   `npm run test:scripts` too.
-3. Start the title with a verb ("Fix…", "Add…", "Remove…") and fill in
-   `.github/pull_request_template.md`.
+1. Run `git fetch origin main` and `npm run format`, then `npm run check`.
+2. If `scripts/`, `tests/`, `playwright.config.ts` or the Playwright version
+   changed, run `npm run test:scripts` too.
+3. Start the title with a verb ("Fix…", "Add…", "Remove…", "Document…") and
+   fill in `.github/pull_request_template.md`.
 4. Fetch and merge the branch before pushing to it again: workflows commit to
    open pull requests.
