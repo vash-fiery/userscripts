@@ -27,7 +27,7 @@
     "test:scripts": "playwright test"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.2.2",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
