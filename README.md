@@ -31,9 +31,11 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `public/`                    | Static files, `_headers` and screenshots (`public/screenshots/<name>/`).    |
 | `tests/userscripts/`         | A WebKit spec for each script, and the harness that loads it.               |
 | `tools/userscripts.ts`       | Vite plugin that reads the scripts' metadata blocks for the site.           |
+| `tools/check-scripts.ts`     | Checks that a changed script can still update installed copies.             |
 | `cloudflare.config.ts`       | The Worker: assets only, with single-page-app routing.                      |
 | `AGENTS.md`, `CLAUDE.md`     | Rules for coding agents; `CLAUDE.md` adds the ones for Claude.              |
 | `SKILLS.md`                  | Step-by-step guides for common tasks.                                       |
+| `.github/`                   | Workflows, Dependabot and labeler settings, and the pull request template.  |
 | `.claude/agents/`            | The subagent that reviews changes to `scripts/`.                            |
 
 ## Development
@@ -46,6 +48,7 @@ npm run dev           # website at http://localhost:5173
 npm run lint          # ESLint (site and userscripts)
 npm run format        # Prettier, with the Tailwind class sorter
 npm run typecheck     # tsc
+npm run check:scripts # script versions, compared with origin/main
 npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
 npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
@@ -151,6 +154,11 @@ conflicts with `main` for you to update, with a warning in its run.
 GitHub holds the workflow runs for a commit that a workflow pushed until
 someone approves them on the pull request. Update PRs and Format start CI
 themselves, so its results show without that.
+
+**Dependabot** checks npm packages and GitHub Actions weekly. Minor and patch
+npm updates are grouped, one pull request for development packages and one for
+the rest, and each major version gets its own. TypeScript 6.1 and later is
+held back until `typescript-eslint` supports it.
 
 ## Adding a script
 
