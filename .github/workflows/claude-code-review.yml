@@ -10,6 +10,11 @@ on:
     #   - "src/**/*.js"
     #   - "src/**/*.jsx"
 
+# A new push replaces the review of the previous one.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   claude-review:
     # Optional: Filter by PR author
@@ -19,12 +24,11 @@ jobs:
     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Enough to read the code and comment on the pull request.
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
-      issues: write
-      id-token: write
-      actions: write
 
     steps:
       - name: Checkout repository
@@ -34,14 +38,17 @@ jobs:
 
       - name: Run Claude Code Review
         id: claude-review
-        uses: anthropics/claude-code-action@v1
+        # Pinned, because it gets a secret. Dependabot updates it.
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Without this the action uses the Claude app's token, which can
+          # always push code whatever the permissions above say. Comments come
+          # from github-actions[bot] as a result.
+          github_token: ${{ github.token }}
           bot_name: 'claude[bot]'
-          allowed_bots: '*'
-          additional_permissions: |
-            actions: write
-          restrict_untrusted_prs: false
+          # The bots that push to pull requests here.
+          allowed_bots: 'claude[bot],dependabot[bot],github-actions[bot]'
           # Findings are posted as inline comments only. A clean review posts
           # nothing: no "No issues found" summary comment.
           prompt: |

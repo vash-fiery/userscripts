@@ -17,13 +17,14 @@ under `/userscripts/`. The README has the full layout and workflow.
 ```sh
 npm ci
 npm run dev      # site on :5173
-npm run check    # lint, format check, typecheck, build (CI runs the same)
+npm run check    # lint, format check, script versions against origin/main,
+                 # typecheck, build (CI runs the same)
 npm run format   # Prettier (sorts Tailwind classes too)
 npx cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
 npx playwright install --with-deps webkit   # once, before test:scripts
 npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
-                       # when scripts/ changes, so run it yourself after
-                       # changing tests/ or playwright.config.ts)
+                       # when scripts/, tests/, playwright.config.ts or the
+                       # Playwright version changes)
 ```
 
 ## Gotchas
