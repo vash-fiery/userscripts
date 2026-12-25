@@ -22,7 +22,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
-    "check": "npm run lint && npm run format:check && npm run build",
+    "check": "npm run lint && npm run format:check && npm run check:scripts && npm run build",
+    "check:scripts": "node tools/check-scripts.ts origin/main",
     "build:pages": "tsc -b && GITHUB_PAGES=true vite build",
     "test:scripts": "playwright test"
   },

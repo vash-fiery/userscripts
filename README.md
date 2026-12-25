@@ -49,7 +49,7 @@ npm run typecheck     # tsc
 npm run build         # typecheck, then cf build into .cloudflare/output
 npm run preview       # build and serve the Worker locally
 npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
-npm run check         # lint, format check, typecheck and build
+npm run check         # lint, format check, script versions, typecheck and build
 npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 ```
 
@@ -64,9 +64,8 @@ tests never reach Google or Greasy Fork. Install WebKit once with
 `npx playwright install --with-deps webkit`.
 
 This is not Tampermonkey on a real iPhone: test there before publishing a
-change. CI runs the tests when `scripts/` changes and uploads a report with an
-iPhone screenshot of each script. It skips them for a change to only the specs
-or the harness, so run those yourself.
+change. CI runs the tests when the scripts, their tests or the Playwright
+version change, and uploads a report with an iPhone screenshot of each script.
 
 ## Website
 
@@ -108,16 +107,20 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Continuous integration
 
-| Workflow           | When                          | What it does                                                                                                                                             |
-| ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when `scripts/` changes. |
-| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch, pushes the result and starts CI on it.                                                                |
-| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                              |
-| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                 |
-| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                      |
-| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks.                                                                             |
-| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation.                                               |
-| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                  |
+| Workflow           | When                          | What it does                                                                                                                                                                                                          |
+| ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, script version check, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when the scripts, their tests or the Playwright version change. |
+| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch, pushes the result and starts CI on it.                                                                                                                             |
+| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                                           |
+| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
+| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `github-actions[bot]`, for real problems only; silent when clean. It can read the code but not push.                                                                     |
+| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks.                                                                                                                                          |
+| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation or npm packages.                                                                                            |
+| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                                                                               |
+
+The **script version check** (`tools/check-scripts.ts`) fails when a published
+script changes without a higher `@version`, or when its file name, `@name`,
+`@namespace` or update URLs change: installed copies would stop updating.
 
 **PR triage** gives every pull request:
 
