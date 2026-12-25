@@ -25,10 +25,13 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Enough to read the code and comment on the pull request.
+    # The action comments with the Claude app's token (id-token), so that
+    # comments come from claude[bot]. That token can also push, whatever is set
+    # here, so claude_args below keeps Claude to reading and commenting.
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -42,10 +45,6 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Without this the action uses the Claude app's token, which can
-          # always push code whatever the permissions above say. Comments come
-          # from github-actions[bot] as a result.
-          github_token: ${{ github.token }}
           bot_name: 'claude[bot]'
           # The bots that push to pull requests here.
           allowed_bots: 'claude[bot],dependabot[bot],github-actions[bot]'
@@ -70,5 +69,7 @@ jobs:
           claude_args: >-
             --allowedTools
             "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            #--disallowedTools
+            #"Edit,Write,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(gh api:*),Bash(gh pr merge:*)"
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options

@@ -42,6 +42,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           bot_name: 'claude[bot]'
+          # claude[bot]'s account. The action's default is the ID of
+          # github-actions[bot], which GitHub would credit the commits to.
+          bot_id: '209825114'
 
           # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
