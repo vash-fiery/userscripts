@@ -118,7 +118,7 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
 | Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `claude[bot]`, for real problems only; silent when clean.                                                                                                                |
 | Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks. It commits as `claude[bot]`.                                                                                                             |
-| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation.                                                                                                            |
+| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation or npm packages.                                                                                            |
 | Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                                                                               |
 
 The **script version check** (`tools/check-scripts.ts`) fails when a published
