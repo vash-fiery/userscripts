@@ -53,14 +53,24 @@ export function includeToRegExp(pattern: string): RegExp {
   return new RegExp(`^${pattern.split('*').map(escapeRegExp).join('.*')}$`);
 }
 
+// The CDN sometimes times out or answers 502, so try a few times.
+async function fetchText(url: string, attempts = 3): Promise<string> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`${res.status} fetching ${url}`);
+    return await res.text();
+  } catch (error) {
+    if (attempts <= 1) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return fetchText(url, attempts - 1);
+  }
+}
+
 const downloads = new Map<string, Promise<string>>();
 function download(url: string) {
   let text = downloads.get(url);
   if (!text) {
-    text = fetch(url).then((res) => {
-      if (!res.ok) throw new Error(`${res.status} fetching ${url}`);
-      return res.text();
-    });
+    text = fetchText(url);
     downloads.set(url, text);
   }
   return text;
