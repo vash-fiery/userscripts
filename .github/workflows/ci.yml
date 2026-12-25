@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CF_SEND_TELEMETRY: 'false'
+  CF_SEND_TELEMETRY: false
 
 jobs:
   # Build runs on every change. Lint, Format and Typecheck run when the
