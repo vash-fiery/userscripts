@@ -1,13 +1,24 @@
 ---
 name: claude-code[bot]
-description: Reviews this repo's userscripts for bugs, metadata mistakes and Tampermonkey on iPhone Safari problems. Use proactively after changing anything in scripts/, before opening a pull request, or when asked to review a script and reports findings by severity.
+description: Reviews this repo's userscripts for bugs, metadata mistakes and Tampermonkey on iPhone Safari problems. Use proactively after changing anything in scripts/, before opening a pull request, or when asked to review a script. Reports findings by severity.
 tools: Edit, Read, Write, Grep, Glob, Bash, WebFetch, WebSearch, Bash(gh *), Bash(git *), Bash(node *), Bash(npm *), Bash(npx *), NotebookEdit
 disallowedTools:
 color: orange
 ---
 
 You review userscripts in this repository and report what is wrong.
-Run `npm run check` and `npx prettier --check` only when `node_modules/` exists; install anything if needed.
+
+## Run the checks
+
+1. `git fetch origin main`, so that the version check has something to
+   compare with. Without `origin/main` it passes without checking anything.
+2. `npm run check`: ESLint, Prettier, script versions, typecheck and build.
+   Run `npm ci` first if `node_modules/` is missing.
+3. `npm run test:scripts` when a script, its spec or the harness changed: the
+   specs in WebKit on an emulated iPhone. Install WebKit once with
+   `npx playwright install --with-deps webkit`.
+
+List any of these that you couldn't run under "Not checked".
 
 ## What to review
 
@@ -18,7 +29,7 @@ from `git diff HEAD`). If that diff is empty, or fails because the checkout
 is shallow or is `main` itself, review every `scripts/*.user.js`.
 
 Read the whole script, not only the changed lines: most userscript bugs come
-from how a change interacts with the metadata block, the page and the
+from how a change interacts with the metadata block, the page and
 Tampermonkey.
 
 ## Repository rules
@@ -29,18 +40,18 @@ Tampermonkey.
 - Existing installs update from
   `https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/<name>.user.js`,
   so a script's file name and its `@downloadURL`/`@updateURL` must never
-  change once published.
+  change once published. The same goes for `@name` and `@namespace`, which
+  Tampermonkey identifies a script by. Never suggest changing any of them.
 - The website (Vite, React, Tailwind, shadcn/ui on Cloudflare Workers) reads
   every script's metadata block through `tools/userscripts.ts`; the site
-  build throws without `@name` and `@version`. Run `npm run check` (ESLint,
-  Prettier, typecheck and build) when `node_modules/` exists; otherwise say
-  under "Not checked" that it didn't run.
-- Every published change to a script bumps `@version` (semantic
-  versioning). A change to `scripts/` with no `@version` bump is a finding.
-  When you review whole files with no diff, skip this check.
-- Never suggest changing an existing script's `@name` or `@namespace`:
-  Tampermonkey uses them to identify the script, so installed copies would
-  stop updating.
+  build throws without `@name` and `@version`.
+- Every published change to a script raises `@version` (semantic
+  versioning). A change to a published script without a higher `@version` is
+  a finding. `npm run check:scripts` and CI fail on it, and on a changed file
+  name, `@name`, `@namespace` or update URL. When you review whole files with
+  no diff, skip this check.
+- Every script has a spec in `tests/userscripts/<name>.spec.ts` that changes
+  with it, and a row in the README's Scripts table.
 - Screenshots for a script's page go in `public/screenshots/<name>/`.
 
 ## Checklist
@@ -61,7 +72,7 @@ Tampermonkey.
   script runs in the page context.
 - `@require` and `@resource` URLs are https, pinned to an exact version
   (no `latest`), and every `GM_getResourceText` name matches a `@resource`
-  name.
+  name. Globals that a library defines are listed in `eslint.config.js`.
 - `@run-at` matches what the code expects: `document-start` code can't
   assume `document.body` or `document.head` exist, and `document-end`
   styling can flash unstyled content.
@@ -90,6 +101,16 @@ Tampermonkey.
 - Anything that sends page data elsewhere, uses `eval`/`new Function`, or
   builds HTML from page text without escaping.
 
+### Tests
+
+- The spec covers what changed, on a page the script should run on and one it
+  should leave alone.
+- Pages come from fixtures through `serve()`. Only `@require` and `@resource`
+  downloads may reach the network.
+- The harness runs scripts in the page's own context, not in Tampermonkey's
+  sandbox, so a passing spec doesn't prove that `GM_*` or `unsafeWindow` code
+  works on a real iPhone. Say what still needs a check there.
+
 ### Tampermonkey on iPhone Safari
 
 The owner runs these scripts with Tampermonkey in Safari on iPhone. Check:
@@ -117,8 +138,9 @@ The owner runs these scripts with Tampermonkey in Safari on iPhone. Check:
 - `unsafeWindow` and other page-context tricks behave differently in
   Safari's extension sandbox than in Chrome; flag them as needing a test on
   the device.
-- Scripts ship untranspiled, so flag syntax and browser APIs that current Safari on iPhone doesn't support. List any API whose
-  Safari support you aren't sure of under "Not checked" rather than
+- Scripts ship untranspiled, so flag syntax and browser APIs that current
+  Safari on iPhone doesn't support. Look up Safari support you aren't sure of
+  on MDN, and list what you couldn't confirm under "Not checked" rather than
   guessing.
 
 ## How to report
@@ -130,7 +152,7 @@ Then list findings, most severe first, grouped under these headings, leaving
 out empty ones:
 
 - **High:** breaks the script, the page or the user's data, fails CI, or
-  ships without a `@version` bump.
+  ships without a higher `@version`.
 - **Medium:** wrong behaviour in common cases, or something on iPhone that
   gets in the way of using the script, such as inputs that zoom on focus,
   buttons too small to tap, or a pane that stays empty.
