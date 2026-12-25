@@ -99,8 +99,8 @@ dashboard.
 
 To deploy by hand: `npx cf auth login`, then `npm run deploy`.
 
-The Pages workflow also publishes the site to GitHub Pages on every push to
-`main`. That build (`npm run build:pages`) sets Vite's `base` to
+The Pages workflow also publishes the site to GitHub Pages when a push to
+`main` can change it. That build (`npm run build:pages`) sets Vite's `base` to
 `/userscripts/` and leaves out the Cloudflare plugin; the router and links
 add the base path through `withBase()` in `src/lib/router.tsx`. Pages has no
 single-page-app fallback, so the workflow copies `index.html` to `404.html`.
@@ -108,16 +108,16 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Continuous integration
 
-| Workflow           | When                          | What it does                                                                                                                                                                                     |
-| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CI                 | pull requests, `main`         | Build and a credential-free `cf deploy --dry-run` on every change; ESLint, Prettier check and typecheck when code or its config changes; the userscript tests in WebKit when `scripts/` changes. |
-| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch and pushes the result.                                                                                                                         |
-| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                      |
-| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                         |
-| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                                                              |
-| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request.                                                                                                                                                    |
-| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows.                                                                                                                                           |
-| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages.                                                                                                                          |
+| Workflow           | When                          | What it does                                                                                                                                             |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when `scripts/` changes. |
+| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch, pushes the result and starts CI on it.                                                                |
+| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                              |
+| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                 |
+| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments for real problems only; silent when clean.                                                                      |
+| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks.                                                                             |
+| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation.                                               |
+| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                  |
 
 **PR triage** gives every pull request:
 
@@ -143,9 +143,11 @@ read-only token; Dependabot labels and assigns its own PRs, and CI's Format
 check still reports formatting.
 
 Update PRs skips fork branches, which it can't push to, and leaves a PR that
-conflicts with `main` for you to update, with a warning in its run. Only CI
-runs on the updated branch: GitHub doesn't start the other workflows for a
-commit made by a workflow.
+conflicts with `main` for you to update, with a warning in its run.
+
+GitHub holds the workflow runs for a commit that a workflow pushed until
+someone approves them on the pull request. Update PRs and Format start CI
+themselves, so its results show without that.
 
 ## Adding a script
 

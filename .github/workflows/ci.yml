@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # The Update PRs workflow starts CI on the branches it updates.
+  # Update PRs and Format start CI on the commits they push.
   workflow_dispatch:
     inputs:
       base:
@@ -23,95 +23,10 @@ env:
   CF_SEND_TELEMETRY: false
 
 jobs:
-  # Build runs on every change. Lint, Format and Typecheck run when the
-  # change touches code they check; the WebKit tests only when it touches
-  # scripts/. Skipped jobs show as skipped.
-  changes:
-    name: Changed files
-    runs-on: ubuntu-latest
-    outputs:
-      scripts: ${{ steps.diff.outputs.scripts }}
-      code: ${{ steps.diff.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: diff
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || inputs.base || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          # Whether the change touches any of the given paths. When there is
-          # nothing to compare with (a new branch, a force push) or git
-          # fails, say yes rather than skip a check.
-          touches() {
-            ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
-              ! git diff --quiet "$BASE...$HEAD" -- "$@"
-          }
-          scripts=false code=false
-          touches scripts/ && scripts=true
-          # What ESLint, Prettier and tsc check, and what changes how.
-          touches scripts/ templates/ src/ tools/ tests/ public/ \
-            index.html components.json \
-            package.json package-lock.json .nvmrc 'tsconfig*.json' \
-            eslint.config.js .prettierrc.json .prettierignore \
-            vite.config.ts cloudflare.config.ts playwright.config.ts &&
-            code=true
-          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Changes scripts/: $scripts; changes code: $code"
-
-  lint:
-    name: Lint
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-
-  format:
-    name: Format
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run format:check
-
-  typecheck:
-    name: Typecheck
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-
-  build:
-    name: Build
+  # One job, because installing takes longer than any of the checks. Each check
+  # still runs when an earlier one fails, so a run reports every problem.
+  checks:
+    name: Lint, format, typecheck, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -123,11 +38,53 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      # The build alone: Typecheck is its own job (npm run build runs both).
-      - run: npx cf build
+      - id: install
+        run: npm ci
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      # The build alone: npm run build would typecheck again.
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx cf build
       # Validates the Worker build without credentials or uploading.
-      - run: npx cf deploy --prebuilt --dry-run
+      - name: Validate the Worker build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npx cf deploy --prebuilt --dry-run
+
+  # The WebKit tests run only when the change touches scripts/; otherwise
+  # their job shows as skipped.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      scripts: ${{ steps.diff.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # When there is nothing to compare with (a new branch, a force
+          # push) or git fails, run the tests rather than skip them.
+          scripts=true
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+            git diff --quiet "$BASE...$HEAD" -- scripts/; then
+            scripts=false
+          fi
+          echo "scripts=$scripts" >> "$GITHUB_OUTPUT"
+          echo "Changes scripts/: $scripts"
 
   userscripts:
     name: Userscripts in WebKit (iPhone)

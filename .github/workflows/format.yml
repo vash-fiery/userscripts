@@ -1,8 +1,8 @@
 name: Format
 
-# Formats a pull request's branch with Prettier and ESLint's fixes and pushes
-# the result. Fork and Dependabot branches can't be pushed to with this token;
-# CI's Format check still reports them.
+# Formats a pull request's branch with Prettier and ESLint's fixes, pushes the
+# result and starts CI on it. Fork and Dependabot branches can't be pushed to
+# with this token; CI's Format check still reports them.
 
 on:
   pull_request:
@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: format-${{ github.event.pull_request.number }}
@@ -34,6 +35,10 @@ jobs:
       - run: npm run format
       - run: npm run lint:fix || true
       - name: Push changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if git diff --quiet; then
             echo "Already formatted."
@@ -43,3 +48,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -am 'Format with Prettier and ESLint'
           git push
+          # Runs for a commit pushed with this token wait for someone to
+          # approve them, so start CI for it.
+          gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"

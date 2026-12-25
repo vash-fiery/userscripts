@@ -6,6 +6,13 @@ name: Pages
 on:
   push:
     branches: [main]
+    # Skip changes that can't affect the site.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!.claude/**'
+      - '!.github/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
