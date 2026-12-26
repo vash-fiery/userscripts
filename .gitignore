@@ -5,6 +5,7 @@ node_modules/
 .vscode/
 .idea/
 dist/
+_site/
 .cloudflare/
 .dev.vars*
 *.tsbuildinfo

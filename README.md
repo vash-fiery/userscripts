@@ -60,6 +60,10 @@ npm run check         # lint, format check, script versions, typecheck and build
 npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 ```
 
+On musl Linux such as Alpine, Cloudflare's `workerd` can't start, so
+`npm run dev` skips the Cloudflare plugin and serves the site with Vite alone.
+Worker code isn't exercised there, and `npm run preview` needs a glibc system.
+
 ### Userscript tests
 
 `tests/userscripts/` runs each script in WebKit, Safari's engine, on an
