@@ -1,4 +1,8 @@
-[![Website](https://img.shields.io/badge/site-github.io-dc2626)](https://vash-fiery.github.io/userscripts/) [![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/site-github.io-dc2626)](https://vash-fiery.github.io/userscripts/)
+[![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml)
+[![Pages](https://github.com/vash-fiery/userscripts/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/pages.yml)
+[![Update PRs](https://github.com/vash-fiery/userscripts/actions/workflows/update-prs.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/update-prs.yml)
 
 # userscripts
 
