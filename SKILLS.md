@@ -43,14 +43,14 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    functions the script now calls.
 3. Bump `@version`, or installed copies won't update. Leave the file name,
    `@name`, `@namespace`, `@downloadURL` and `@updateURL` alone.
-   `npm run check:scripts` checks both against `origin/main`.
+   `pnpm run check:scripts` checks both against `origin/main`.
 4. If the script reads stored settings, keep the old keys and values working.
 5. Update the script's spec and [test it](#test-a-userscript).
 6. Update the README's Scripts table if the description no longer fits.
 
 ## Test a userscript
 
-1. Install WebKit once: `npx playwright install --with-deps webkit`.
+1. Install WebKit once: `pnpm exec playwright install --with-deps webkit`.
 2. In the spec, use the helpers in `tests/userscripts/harness.ts`:
    - `serve()` answers page requests from fixtures and blocks everything else;
    - `installUserscript()` loads the script as Tampermonkey would;
@@ -60,8 +60,8 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 4. Run one script's spec, then all of them:
 
    ```sh
-   npx playwright test my-script
-   npm run test:scripts
+   pnpm exec playwright test my-script
+   pnpm run test:scripts
    ```
 
 5. The harness runs scripts in the page's own context, not in Tampermonkey's
@@ -69,7 +69,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 
 ## Change the website
 
-1. Run `npm run dev` and open <http://localhost:5173>.
+1. Run `pnpm run dev` and open <http://localhost:5173>.
 2. Use the theme tokens in `src/index.css` and the components in
    `src/components/ui/` before adding new ones.
 3. Write links from the site root through `<Link>` or `withBase()`.
@@ -79,8 +79,8 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 6. Run both builds, for Cloudflare Workers and for GitHub Pages:
 
    ```sh
-   npm run check
-   npm run build:pages
+   pnpm run check
+   pnpm run build:pages
    ```
 
 ## Add script screenshots
@@ -89,7 +89,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    script's file name without `.user.js`.
 2. Name them in the order to show them. The file name is the caption:
    `01-settings-menu.png` shows as "Settings menu".
-3. Check the script's page at `/script/<name>` with `npm run dev`.
+3. Check the script's page at `/script/<name>` with `pnpm run dev`.
 
 ## Change a workflow
 
@@ -107,9 +107,9 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 
 ## Open a pull request
 
-1. Run `git fetch origin main` and `npm run format`, then `npm run check`.
+1. Run `git fetch origin main` and `pnpm run format`, then `pnpm run check`.
 2. If `scripts/`, `tests/`, `playwright.config.ts` or the Playwright version
-   changed, run `npm run test:scripts` too.
+   changed, run `pnpm run test:scripts` too.
 3. Start the title with a verb ("Fix…", "Add…", "Remove…", "Document…") and
    fill in `.github/pull_request_template.md`.
 4. Fetch and merge the branch before pushing to it again: workflows commit to

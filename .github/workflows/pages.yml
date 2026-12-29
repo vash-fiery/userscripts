@@ -33,12 +33,13 @@ jobs:
           # Full history: the site shows each script's last-updated date.
           fetch-depth: 0
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run build:pages
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:pages
       # Pages has no SPA fallback: serve the app for unknown paths such as
       # /userscripts/script/<name>, and skip Jekyll.
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll

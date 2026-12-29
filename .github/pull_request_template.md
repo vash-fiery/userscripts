@@ -4,5 +4,5 @@
 
 ## Checklist
 
-- [ ] `npm run check` passes (lint, format, build)
+- [ ] `pnpm run check` passes (lint, format, build)
 - [ ] Bumped `@version` in every changed `scripts/*.user.js`

@@ -23,7 +23,8 @@ on:
       - '!**/*.md'
       - '!.claude/**'
       - '!package.json'
-      - '!package-lock.json'
+      - '!pnpm-lock.yaml'
+      - '!pnpm-workspace.yaml'
   schedule:
     - cron: '23 23 * * 6'
 
