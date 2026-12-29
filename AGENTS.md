@@ -15,16 +15,16 @@ under `/userscripts/`. The README has the full layout and workflow.
 ## Commands
 
 ```sh
-npm ci
-npm run dev      # site on :5173
-npm run check    # lint, format check, script versions against origin/main,
-                 # typecheck, build (CI runs the same)
-npm run format   # Prettier (sorts Tailwind classes too)
-npx cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
-npx playwright install --with-deps webkit   # once, before test:scripts
-npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
-                       # when scripts/, tests/, playwright.config.ts or the
-                       # Playwright version changes)
+pnpm install
+pnpm run dev      # site on :5173
+pnpm run check    # lint, format check, script versions against origin/main,
+                  # typecheck, build (CI runs the same)
+pnpm run format   # Prettier (sorts Tailwind classes too)
+pnpm exec cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
+pnpm exec playwright install --with-deps webkit   # once, before test:scripts
+pnpm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
+                        # when scripts/, tests/, playwright.config.ts or the
+                        # Playwright version changes)
 ```
 
 ## Gotchas
@@ -33,8 +33,8 @@ npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
   published script file, or change its `@name`, `@namespace`,
   `@downloadURL` or `@updateURL`: installed copies update from
   `raw.githubusercontent.com/.../main/scripts/<name>.user.js`. CI and
-  `npm run check:scripts` (part of `npm run check`) fail on any of these.
-- `npm run check:scripts` compares with your local `origin/main`: run
+  `pnpm run check:scripts` (part of `pnpm run check`) fail on any of these.
+- `pnpm run check:scripts` compares with your local `origin/main`: run
   `git fetch origin main` first. Without that ref it passes without checking
   anything.
 - This is a `cf` project (`cloudflare.config.ts`): don't add a Wrangler
@@ -59,7 +59,7 @@ npm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
   fixes, and Update PRs merges `main` in. Fetch and merge the branch before
   pushing to it again.
 - Keep TypeScript below 6.1 until `typescript-eslint` supports newer
-  versions: `npm ci` fails otherwise (see `.github/dependabot.yml`).
+  versions (see `.github/dependabot.yml`).
 
 ## Changing scripts
 

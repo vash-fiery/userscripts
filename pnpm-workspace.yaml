@@ -1,0 +1,10 @@
+# Dependencies whose install scripts may run. pnpm fails an install that has a
+# script not listed here.
+allowBuilds:
+  fsevents: false
+  workerd: false
+
+# Keeps pnpm-lock.yaml a single YAML document. With a pinned pnpm version
+# (packageManager in package.json), pnpm 12 otherwise adds a second one, which
+# GitHub's dependency graph may not read, and Dependabot alerts depend on that.
+pmOnFail: ignore

@@ -67,7 +67,7 @@ jobs:
                 type = 'documentation';
               } else if (
                 names.length &&
-                names.every((f) => /^\.|(^|\/)\.[^/]+$|^package(-lock)?\.json$/.test(f))
+                names.every((f) => /^\.|(^|\/)\.[^/]+$|^(package\.json|pnpm-(lock|workspace)\.yaml)$/.test(f))
               ) {
                 type = 'maintenance';
               }

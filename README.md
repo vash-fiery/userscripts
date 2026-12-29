@@ -44,25 +44,25 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 
 ## Development
 
-Requires Node.js 26 (`.nvmrc`) and npm.
+Requires Node.js 26 (`.nvmrc`) and pnpm (the version in `package.json`).
 
 ```sh
-npm ci
-npm run dev           # website at http://localhost:5173
-npm run lint          # ESLint (site and userscripts)
-npm run format        # Prettier, with the Tailwind class sorter
-npm run typecheck     # tsc
-npm run check:scripts # script versions, compared with origin/main
-npm run build         # typecheck, then cf build into .cloudflare/output
-npm run preview       # build and serve the Worker locally
-npm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
-npm run check         # lint, format check, script versions, typecheck and build
-npm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
+pnpm install
+pnpm run dev           # website at http://localhost:5173
+pnpm run lint          # ESLint (site and userscripts)
+pnpm run format        # Prettier, with the Tailwind class sorter
+pnpm run typecheck     # tsc
+pnpm run check:scripts # script versions, compared with origin/main
+pnpm run build         # typecheck, then cf build into .cloudflare/output
+pnpm run preview       # build and serve the Worker locally
+pnpm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
+pnpm run check         # lint, format check, script versions, typecheck and build
+pnpm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
 ```
 
 On musl Linux such as Alpine, Cloudflare's `workerd` can't start, so
-`npm run dev` skips the Cloudflare plugin and serves the site with Vite alone.
-Worker code isn't exercised there, and `npm run preview` needs a glibc system.
+`pnpm run dev` skips the Cloudflare plugin and serves the site with Vite alone.
+Worker code isn't exercised there, and `pnpm run preview` needs a glibc system.
 
 ### Userscript tests
 
@@ -72,7 +72,7 @@ Tampermonkey does: it reads the metadata block, downloads `@require` and
 `@resource` files, honours `@match`, `@include`, `@exclude`, `@noframes` and
 `@run-at`, and provides the `GM_*` functions. Pages are served from fixtures, so the
 tests never reach Google or Greasy Fork. Install WebKit once with
-`npx playwright install --with-deps webkit`.
+`pnpm exec playwright install --with-deps webkit`.
 
 This is not Tampermonkey on a real iPhone: test there before publishing a
 change. CI runs the tests when the scripts, their tests or the Playwright
@@ -100,17 +100,17 @@ It's built with the Cloudflare CLI (`cf`) as an assets-only Worker and
 deployed by Cloudflare's Git integration (Workers Builds), not by a GitHub
 workflow:
 
-- every push to `main` runs `npm run build` and `npx cf deploy --prebuilt`;
-- every other branch gets a preview from `npx cf previews deploy`, linked in
+- every push to `main` runs `pnpm run build` and `pnpm exec cf deploy --prebuilt`;
+- every other branch gets a preview from `pnpm exec cf previews deploy`, linked in
   a comment on its pull request.
 
 Those commands are set in the Worker's **Settings → Build** in the Cloudflare
 dashboard.
 
-To deploy by hand: `npx cf auth login`, then `npm run deploy`.
+To deploy by hand: `pnpm exec cf auth login`, then `pnpm run deploy`.
 
 The Pages workflow also publishes the site to GitHub Pages when a push to
-`main` can change it. That build (`npm run build:pages`) sets Vite's `base` to
+`main` can change it. That build (`pnpm run build:pages`) sets Vite's `base` to
 `/userscripts/` and leaves out the Cloudflare plugin; the router and links
 add the base path through `withBase()` in `src/lib/router.tsx`. Pages has no
 single-page-app fallback, so the workflow copies `index.html` to `404.html`.
@@ -184,7 +184,7 @@ testing a script. In short:
    `GM_*` APIs, and list only those.
 3. Add a row to the table above, and screenshots if you like.
 4. Add `tests/userscripts/my-script.spec.ts`, with a fixture page for each
-   site the script runs on, and run `npm run test:scripts`.
+   site the script runs on, and run `pnpm run test:scripts`.
 5. Bump `@version` on every published change so Tampermonkey picks up the update.
    Never change a published script's file name, `@name`, `@namespace`,
    `@downloadURL` or `@updateURL`.

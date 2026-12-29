@@ -40,33 +40,34 @@ jobs:
           # the version check compares scripts with BASE.
           fetch-depth: 0
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       - id: install
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run lint
+        run: pnpm run lint
       - name: Format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run format:check
+        run: pnpm run format:check
       - name: Typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run typecheck
+        run: pnpm run typecheck
       - name: Script versions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node tools/check-scripts.ts "$BASE" "$HEAD"
-      # The build alone: npm run build would typecheck again.
+      # The build alone: pnpm run build would typecheck again.
       - name: Build
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npx cf build
+        run: pnpm exec cf build
       # Validates the Worker build without credentials or uploading.
       - name: Validate the Worker build
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: npx cf deploy --prebuilt --dry-run
+        run: pnpm exec cf deploy --prebuilt --dry-run
 
   # The WebKit tests run only when the change touches the scripts, their tests
   # or the Playwright version; otherwise their job shows as skipped.
@@ -84,8 +85,8 @@ jobs:
       - id: diff
         run: |
           playwright() {
-            git show "$1:package-lock.json" |
-              jq -r '.packages["node_modules/@playwright/test"].version'
+            git show "$1:pnpm-lock.yaml" |
+              yq '.importers["."].devDependencies["@playwright/test"].version'
           }
           # When there is nothing to compare with (a new branch, a force
           # push) or git fails, run the tests rather than skip them.
@@ -109,13 +110,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - run: npm run test:scripts
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: pnpm run test:scripts
       # The report holds an iPhone screenshot of each script.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
