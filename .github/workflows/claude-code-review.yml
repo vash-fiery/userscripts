@@ -49,6 +49,7 @@ jobs:
           bot_name: 'claude[bot]'
           # The bots that push to pull requests here.
           allowed_bots: 'claude[bot],dependabot[bot],github-actions[bot]'
+          restrict_untrusted_prs: false
           # Findings are posted as inline comments only. A clean review posts
           # nothing: no "No issues found" summary comment.
           prompt: |
