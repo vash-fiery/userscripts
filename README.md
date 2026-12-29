@@ -100,8 +100,8 @@ It's built with the Cloudflare CLI (`cf`) as an assets-only Worker and
 deployed by Cloudflare's Git integration (Workers Builds), not by a GitHub
 workflow:
 
-- every push to `main` runs `pnpm run build` and `pnpm exec cf deploy --prebuilt`;
-- every other branch gets a preview from `pnpm exec cf previews deploy`, linked in
+- every push to `main` runs `npm run build` and `npx cf deploy --prebuilt`;
+- every other branch gets a preview from `npx cf previews deploy`, linked in
   a comment on its pull request.
 
 Those commands are set in the Worker's **Settings → Build** in the Cloudflare
