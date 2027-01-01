@@ -34,6 +34,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          # Otherwise git pushes with this workflow's own token instead of the
+          # Claude app's, and GitHub holds the checks on Claude's commits until
+          # someone approves them.
+          persist-credentials: false
 
       - name: Run Claude Code
         id: claude

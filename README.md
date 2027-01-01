@@ -159,9 +159,10 @@ check still reports formatting.
 Update PRs skips fork branches, which it can't push to, and leaves a PR that
 conflicts with `main` for you to update, with a warning in its run.
 
-GitHub holds the workflow runs for a commit that a workflow pushed until
-someone approves them on the pull request. Update PRs and Format start CI
-themselves, so its results show without that.
+GitHub holds the workflow runs for a commit pushed with a workflow's own token
+until someone approves them on the pull request. Update PRs and Format start CI
+themselves, so its results show without that. Claude Code pushes with the
+Claude app's token instead, which GitHub doesn't hold.
 
 **Dependabot** checks npm packages and GitHub Actions weekly. Minor and patch
 npm updates are grouped, one pull request for development packages and one for
