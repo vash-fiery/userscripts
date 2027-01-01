@@ -8,6 +8,13 @@ name: Format
 # configs), which nobody may have looked at yet on a pull request from
 # claude[bot]. So one job formats, without a token that can push, and hands a
 # patch to a second job that can push. Don't run anything from the branch there.
+#
+# The FORMAT_TOKEN secret is a fine-grained personal access token for this
+# repository with only "Contents: Read and write". GitHub holds the checks on a
+# commit pushed with the workflow's own token until someone approves them, but
+# not on one pushed with this. Without the secret, Format uses the workflow's
+# token and starts CI itself. Don't give the token the Workflows permission: a
+# patch could then change the workflows.
 
 on:
   pull_request:
@@ -46,6 +53,12 @@ jobs:
       - name: Save the changes as a patch
         id: patch
         run: |
+          # With FORMAT_TOKEN, Format also runs on its own commits. If one still
+          # isn't clean, leave it to CI's Format check instead of going round.
+          if [ "$(git log -1 --format=%ae)" = '41898282+github-actions[bot]@users.noreply.github.com' ]; then
+            echo "Already formatted by this workflow."
+            exit 0
+          fi
           git diff --binary > "$RUNNER_TEMP/format.patch"
           if [ -s "$RUNNER_TEMP/format.patch" ]; then
             git diff --stat
@@ -75,6 +88,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.FORMAT_TOKEN || github.token }}
       - uses: actions/download-artifact@v8
         with:
           name: format-patch
@@ -84,12 +98,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          CHECKS_START: ${{ secrets.FORMAT_TOKEN != '' }}
         run: |
           git apply --index "$RUNNER_TEMP/format-patch/format.patch"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Format with Prettier and ESLint'
           git push origin "HEAD:refs/heads/$BRANCH"
-          # Runs for a commit pushed with this token wait for someone to
-          # approve them, so start CI for it.
-          gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"
+          if [ "$CHECKS_START" != true ]; then
+            gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"
+          fi

@@ -123,7 +123,7 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | Workflow           | When                          | What it does                                                                                                                                                                                                          |
 | ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, script version check, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when the scripts, their tests or the Playwright version change. |
-| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch in one job; another pushes the result and starts CI on it.                                                                                                          |
+| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch in one job; another pushes the result.                                                                                                          |
 | PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                                           |
 | Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
 | Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `claude[bot]`, for real problems only; silent when clean.                                                                                                                |
@@ -166,9 +166,15 @@ Update PRs skips fork branches, which it can't push to, and leaves a PR that
 conflicts with `main` for you to update, with a warning in its run.
 
 GitHub holds the workflow runs for a commit pushed with a workflow's own token
-until someone approves them on the pull request. Update PRs and Format start CI
-themselves, so its results show without that. Claude Code pushes with the
-Claude app's token instead, which GitHub doesn't hold.
+until someone approves them on the pull request. Update PRs starts CI itself, so
+its results show without that. Claude Code pushes with the Claude app's token
+instead, which GitHub doesn't hold.
+
+Format pushes with the `FORMAT_TOKEN` Actions secret, so that all the checks run
+on its commits: a fine-grained personal access token for this repository, with
+only **Contents: Read and write**. Without the secret it uses the workflow's
+token and starts CI itself. When the token expires, Format fails until you
+replace the secret or delete it.
 
 **Dependabot** checks npm packages and GitHub Actions weekly. Minor and patch
 npm updates are grouped, one pull request for development packages and one for
