@@ -17,7 +17,7 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID;
 const read = (file: string) => readFileSync(join(SCRIPTS_DIR, file), 'utf8');
 
 const highlight = (file: string) =>
-  codeToHtml(read(file), {
+  codeToHtml(read(file).trimEnd(), {
     lang: 'javascript',
     theme: 'rose-pine-moon',
     // The page has its own background, and two colors need more contrast on it.
