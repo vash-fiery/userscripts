@@ -37,6 +37,7 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `tools/userscripts.ts`       | Vite plugin that reads the scripts' metadata blocks for the site.           |
 | `tools/check-scripts.ts`     | Checks that a changed script can still update installed copies.             |
 | `cloudflare.config.ts`       | The Worker: assets only, with single-page-app routing.                      |
+| `pnpm-workspace.yaml`        | pnpm settings: packages allowed to run install scripts, security overrides. |
 | `AGENTS.md`, `CLAUDE.md`     | Rules for coding agents; `CLAUDE.md` adds the ones for Claude.              |
 | `SKILLS.md`                  | Step-by-step guides for common tasks.                                       |
 | `.github/`                   | Workflows, Dependabot and labeler settings, and the pull request template.  |
