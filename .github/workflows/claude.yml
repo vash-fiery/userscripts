@@ -50,14 +50,11 @@ jobs:
           # github-actions[bot], which GitHub would credit the commits to.
           bot_id: '209825114'
 
-          # This is an optional setting that allows Claude to read CI results on PRs
+          # Lets Claude read CI results on pull requests.
           additional_permissions: |
             actions: write
 
           restrict_untrusted_prs: false
-
-          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          # prompt: 'Update the pull request description to include a summary of changes.'
 
           # By default Claude only links to a page for opening the pull request,
           # which makes whoever clicks it the author. Here it opens the pull

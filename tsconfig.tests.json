@@ -15,5 +15,12 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["playwright.config.ts", "tests"]
+  "include": [
+    "playwright.config.ts",
+    "tests",
+    "tools/metadata.ts",
+    "tools/scripts.ts",
+    "site/src/lib/match.ts",
+    "site/src/lib/userscript.ts"
+  ]
 }

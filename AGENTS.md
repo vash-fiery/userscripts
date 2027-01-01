@@ -8,24 +8,26 @@ Userscripts for Tampermonkey in Safari on iOS live in `scripts/` and are
 published as written. That is the only target: don't add code, docs or site
 copy for other userscript managers or browsers.
 
-The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in `src/`
-and deploys to Cloudflare Workers with the `cf` CLI, and to GitHub Pages
-under `/userscripts/`. The README has the full layout and workflow.
+The website (Vite 8, React 19, Tailwind CSS v4, shadcn/ui) lives in `site/`.
+One build is served by GitHub Pages and by a Cloudflare Worker, both under
+`/userscripts/`. The README has the layout, deployment and workflows.
 
 ## Commands
 
 ```sh
 pnpm install
-pnpm run dev      # site on :5173
-pnpm run check    # lint, format check, script versions against origin/main,
-                  # typecheck, build (CI runs the same)
-pnpm run format   # Prettier (sorts Tailwind classes too)
-pnpm exec cf deploy --prebuilt --dry-run   # validate the Worker build (after check)
-pnpm exec playwright install --with-deps webkit   # once, before test:scripts
-pnpm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
-                        # when scripts/, tests/, playwright.config.ts or the
-                        # Playwright version changes)
+pnpm run dev           # site at http://localhost:5173/userscripts/
+pnpm run check         # format check, lint, typecheck, README list, script
+                       # versions against origin/main, unit tests, build
+pnpm run format        # Prettier (sorts Tailwind classes too)
+pnpm run readme        # rewrites the README's script list
+pnpm exec cf deploy --prebuilt --dry-run   # validate the Worker (after check)
+pnpm exec playwright install --with-deps webkit   # once, before the two below
+pnpm run test:scripts  # userscripts in WebKit on an emulated iPhone
+pnpm run test:site     # the built Worker in the same WebKit
 ```
+
+CI runs each WebKit suite only when the change can affect it.
 
 ## Gotchas
 
@@ -37,27 +39,35 @@ pnpm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
 - `pnpm run check:scripts` compares with your local `origin/main`: run
   `git fetch origin main` first. Without that ref it passes without checking
   anything.
+- The website's address is <https://vash-fiery.github.io/userscripts/>. The
+  Worker is a copy that names it as canonical: don't link to workers.dev.
 - This is a `cf` project (`cloudflare.config.ts`): don't add a Wrangler
-  config, and translate any Wrangler docs to `cf` commands.
-- The site is dark only. Theme tokens are in `src/index.css`; the red
-  accent is `--primary`. Add shadcn/ui components under
-  `src/components/ui/` (`components.json` is set up for the shadcn CLI).
-- The site can live under a base path (GitHub Pages). Write routes from the
-  root and pass them to `<Link>`, or wrap raw URLs with `withBase()` from
-  `src/lib/router.tsx`; never hard-code `/userscripts/`.
-- Site data comes from the `virtual:userscripts` module built by
-  `tools/userscripts.ts`; its type is `src/lib/userscript.ts`.
-- Metadata blocks are parsed in two places: `parseMeta()` in
-  `tools/userscripts.ts` (the site and the version check) and
-  `parseMetadata()` in `tests/userscripts/harness.ts` (the tests). Keep them
-  in step.
+  config, and translate any Wrangler docs to `cf` commands. The Cloudflare
+  plugin looks for its config and `index.html` in Vite's root, so both stay at
+  the top of the repository.
+- The base path is set in `vite.config.ts`, and again for Cloudflare in
+  `cloudflare.config.ts`, `site/worker.ts` and `site/public/_headers`. In the
+  site, write links with `href()` from `site/src/lib/site.ts`.
+- There is no client-side router. Each page is an HTML file listed in
+  `site/src/prerender.tsx`, rendered at build time and hydrated in the browser,
+  so the first render can't read `window`, the clock or the time zone.
+- The site is dark only. Theme tokens are in `site/src/index.css`: `--primary`
+  is for the one main action, and `--success` means "runs here". Add shadcn/ui
+  components under `site/src/components/ui/` with `pnpm dlx shadcn add <name>`.
+  They import `cn` from the npm package of that name, which shadcn publishes.
+- The Worker's Content-Security-Policy (`site/public/_headers`) allows nothing
+  from other sites and no inline scripts.
+- Metadata blocks are parsed only by `tools/metadata.ts`, and match patterns
+  only by `site/src/lib/match.ts`. The site, the tools and the tests share them.
+- The README's script list is generated. Don't edit it by hand.
+- Versions on the site come from git history, and are left out of a build
+  from a shallow clone.
 - The PR triage labeler takes the type label from the PR title's
   conventional prefix or first verb ("Fix…", "Add…", "Remove…",
   "Document…"), so start titles with a verb. "Update…" counts as an
   enhancement, even for a change to the docs.
-- Workflows push to open PR branches: Format commits Prettier and ESLint
-  fixes, and Update PRs merges `main` in. Fetch and merge the branch before
-  pushing to it again.
+- Workflows push to open PR branches: CI commits formatting fixes, and Update
+  PRs merges `main` in. Fetch and merge the branch before pushing to it again.
 - Keep TypeScript below 6.1 until `typescript-eslint` supports newer
   versions (see `.github/dependabot.yml`).
 
@@ -65,6 +75,6 @@ pnpm run test:scripts   # userscripts in WebKit on an emulated iPhone (CI: only
 
 - Follow "Add a userscript" or "Change a userscript" in
   [SKILLS.md](SKILLS.md).
-- Every script has a spec in `tests/userscripts/`. Update it with the script,
+- Every script has a spec in `tests/scripts/`. Update it with the script,
   and add one for a new script. Fixtures stand in for the real sites: don't
   let a test reach the network except for `@require`/`@resource` downloads.

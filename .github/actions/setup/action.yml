@@ -1,0 +1,32 @@
+name: Set up the project
+description: Installs Node.js, pnpm and the dependencies, and WebKit when asked. Check out the repository first.
+
+inputs:
+  webkit:
+    description: Also install Playwright's WebKit.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+
+    - id: playwright
+      if: inputs.webkit == 'true'
+      run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - uses: actions/cache@v6
+      if: inputs.webkit == 'true'
+      with:
+        path: ~/.cache/ms-playwright
+        key: webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    # With the browser cached, this only installs its system libraries.
+    - if: inputs.webkit == 'true'
+      run: pnpm exec playwright install --with-deps webkit
+      shell: bash

@@ -19,6 +19,8 @@
     "vite.config.ts",
     "cloudflare.config.ts",
     "tools",
-    "src/lib/userscript.ts"
+    "site/worker.ts",
+    "site/src/lib/userscript.ts",
+    "site/src/lib/page.ts"
   ]
 }

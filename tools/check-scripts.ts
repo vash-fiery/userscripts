@@ -8,7 +8,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { parseMeta } from './userscripts.ts';
+import { parseMetadata } from './metadata.ts';
 
 const FIXED = ['name', 'namespace', 'downloadURL', 'updateURL'];
 
@@ -49,9 +49,9 @@ for (const line of changes.split('\n').filter(Boolean)) {
   // New and deleted scripts have nothing to compare.
   if (status !== 'M') continue;
 
-  const before = new Map(parseMeta(git('show', `${from}:${file}`)));
+  const before = new Map(parseMetadata(git('show', `${from}:${file}`)));
   const after = new Map(
-    parseMeta(
+    parseMetadata(
       head ? git('show', `${head}:${file}`) : readFileSync(file, 'utf8'),
     ),
   );

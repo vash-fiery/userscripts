@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui tokens, dark only: aubergine surfaces, warm white text, marigold
+   for the one thing to do, and mint for "this script runs here". */
+:root {
+  color-scheme: dark;
+  --radius: 0.75rem;
+  --background: oklch(0.235 0.047 306);
+  --foreground: oklch(0.955 0.014 75);
+  --card: oklch(0.275 0.053 306);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.3 0.055 306);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.83 0.145 75);
+  --primary-foreground: oklch(0.24 0.05 60);
+  --secondary: oklch(0.34 0.06 306);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.3 0.055 306);
+  --muted-foreground: oklch(0.8 0.035 306);
+  --accent: oklch(0.37 0.065 306);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.72 0.17 22);
+  --success: oklch(0.86 0.12 168);
+  --border: oklch(0.4 0.06 306);
+  --input: oklch(0.58 0.07 306);
+  --ring: oklch(0.83 0.145 75);
+}
+
+@theme inline {
+  /* One variable family for everything: its MONO axis turns the text face
+     into the code face. */
+  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Recursive Variable', ui-monospace, Menlo, monospace;
+  --font-mono--font-variation-settings: 'MONO' 1;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    /* Keeps Safari from enlarging text when the phone is turned. */
+    -webkit-text-size-adjust: 100%;
+  }
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+}
+
+/* A script's source, highlighted at build time (tools/vite-userscripts.ts).
+   Line numbers come from a counter, so they aren't copied with the code. */
+@utility source-code {
+  counter-reset: line;
+  & .line::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    width: 4ch;
+    margin-right: 2ch;
+    text-align: right;
+    color: var(--muted-foreground);
+    opacity: 0.65;
+  }
+  & pre {
+    width: max-content;
+    min-width: 100%;
+    outline: none;
+  }
+}
+
+/* Cross-fade between pages in browsers that can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}

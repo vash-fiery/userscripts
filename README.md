@@ -1,48 +1,49 @@
-[![Website](https://img.shields.io/badge/site-github.io-dc2626)](https://vash-fiery.github.io/userscripts/)
-[![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml)
-[![Pages](https://github.com/vash-fiery/userscripts/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/pages.yml)
-[![Update PRs](https://github.com/vash-fiery/userscripts/actions/workflows/update-prs.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/update-prs.yml)
-
 # userscripts
 
-A curated collection of userscripts, made for Tampermonkey in Safari on iOS,
-and [the website](https://vash-fiery.github.io/userscripts/) that lists them.
+Small userscripts for Tampermonkey in Safari on iPhone and iPad, and
+[the website](https://vash-fiery.github.io/userscripts/) that lists them.
 
-## Install a script
-
-1. Install [Tampermonkey](https://www.tampermonkey.net/) for Safari from the App Store and turn it on in Safari's extensions settings.
-2. Open a script's **Install** link on [the website](https://vash-fiery.github.io/userscripts/) or below.
-3. Review it and confirm on Tampermonkey's install page.
-
-Installed scripts update automatically from `main` through their `@updateURL`.
+[![CI](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vash-fiery/userscripts/actions/workflows/codeql.yml)
 
 ## Scripts
 
-| Script                                                                                                 | Description                                                                   | Install                                                                                                         |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [Greasy Fork — shadcn/ui Dark](https://vash-fiery.github.io/userscripts/script/greasyfork-shadcn-dark) | A beveled, mobile-first dark theme for Greasy Fork.                           | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/greasyfork-shadcn-dark.user.js) |
-| [Google SafeSearch Off](https://vash-fiery.github.io/userscripts/script/google-safesearch-off)         | Forces `safe=off` on every Google search.                                     | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/google-safesearch-off.user.js)  |
-| [Raw Code Highlighter](https://vash-fiery.github.io/userscripts/script/raw-code-highlighter)           | Syntax-highlights raw code files, with beautify, line numbers, wrap and copy. | [Install](https://raw.githubusercontent.com/vash-fiery/userscripts/main/scripts/raw-code-highlighter.user.js)   |
+<!-- scripts:start -->
 
-## Repository layout
+- **[Google SafeSearch Off](https://vash-fiery.github.io/userscripts/script/google-safesearch-off)** ([install](https://vash-fiery.github.io/userscripts/scripts/google-safesearch-off.user.js))
+  Forces safe=off on every Google search, including searches from the address bar, the search box and in-page navigation.
+- **[Greasy Fork — shadcn/ui Dark](https://vash-fiery.github.io/userscripts/script/greasyfork-shadcn-dark)** ([install](https://vash-fiery.github.io/userscripts/scripts/greasyfork-shadcn-dark.user.js))
+  A beveled, mobile-first dark theme for Greasy Fork built on shadcn/ui's zinc dark tokens and Tailwind's spacing, radius and type scale.
+- **[Raw Code Highlighter](https://vash-fiery.github.io/userscripts/script/raw-code-highlighter)** ([install](https://vash-fiery.github.io/userscripts/scripts/raw-code-highlighter.user.js))
+  Syntax-highlights raw code files (CSS, JS, JSON, XML, YAML, etc.) on any site, with beautify, line numbers, wrap, and copy. Can also highlight code blocks on regular pages.
 
-| Path                         | Purpose                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| `scripts/`                   | The userscripts, one `<name>.user.js` each. Published as written, no build. |
-| `templates/template.user.js` | Starting point for a new script.                                            |
-| `src/`                       | The website: React, Tailwind CSS v4 and shadcn/ui components.               |
-| `public/`                    | Static files, `_headers` and screenshots (`public/screenshots/<name>/`).    |
-| `tests/userscripts/`         | A WebKit spec for each script, and the harness that loads it.               |
-| `playwright.config.ts`       | Settings for the WebKit tests, on an emulated iPhone 15.                    |
-| `tools/userscripts.ts`       | Vite plugin that reads the scripts' metadata blocks for the site.           |
-| `tools/check-scripts.ts`     | Checks that a changed script can still update installed copies.             |
-| `cloudflare.config.ts`       | The Worker: assets only, with single-page-app routing.                      |
-| `pnpm-workspace.yaml`        | pnpm settings: install-script allowlist and security overrides.             |
-| `AGENTS.md`, `CLAUDE.md`     | Rules for coding agents; `CLAUDE.md` adds the ones for Claude.              |
-| `SKILLS.md`                  | Step-by-step guides for common tasks.                                       |
-| `.github/`                   | Workflows, Dependabot and labeler settings, and the pull request template.  |
-| `.claude/agents/`            | The subagent that reviews changes to `scripts/`.                            |
+<!-- scripts:end -->
+
+To install one:
+
+1. Get [Tampermonkey](https://www.tampermonkey.net/?browser=safari) for Safari
+   from the App Store.
+2. In Settings, open Apps, Safari, then Extensions. Turn on Tampermonkey and
+   allow it on all websites.
+3. Open a script's install link in Safari, check it and confirm.
+
+Installed scripts update themselves from `main`.
+
+## Repository
+
+| Path                         | What it holds                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `scripts/`                   | The userscripts, published as written. Installed copies update from here, so files stay put. |
+| `templates/template.user.js` | The start of a new script.                                                                   |
+| `site/src/`, `index.html`    | The website: React, Tailwind CSS v4 and shadcn/ui.                                           |
+| `site/public/`               | The website's static files: screenshots, icon and Cloudflare's `_headers`.                   |
+| `site/worker.ts`             | The Cloudflare Worker, set up in `cloudflare.config.ts`.                                     |
+| `tools/`                     | What reads the scripts: Vite plugins, the version check and the README list.                 |
+| `tests/scripts/`             | Each script, run in WebKit on an emulated iPhone.                                            |
+| `tests/site/`                | The built website, in the same WebKit.                                                       |
+| `tests/unit/`                | The metadata parser and the rules for where a script runs.                                   |
+| `.github/`                   | Workflows, and the setup steps they share.                                                   |
+| `AGENTS.md`, `SKILLS.md`     | Rules and step-by-step guides for coding agents, which also suit people.                     |
 
 ## Development
 
@@ -50,153 +51,68 @@ Requires Node.js 26 (`.nvmrc`) and pnpm (the version in `package.json`).
 
 ```sh
 pnpm install
-pnpm run dev           # website at http://localhost:5173
-pnpm run lint          # ESLint (site and userscripts)
-pnpm run format        # Prettier, with the Tailwind class sorter
-pnpm run typecheck     # tsc
-pnpm run check:scripts # script versions, compared with origin/main
-pnpm run build         # typecheck, then cf build into .cloudflare/output
-pnpm run preview       # build and serve the Worker locally
-pnpm run build:pages   # the GitHub Pages build, under /userscripts/, into dist/
-pnpm run check         # lint, format check, script versions, typecheck and build
-pnpm run test:scripts  # run the userscripts in WebKit on an emulated iPhone
+pnpm run dev           # the website at http://localhost:5173/userscripts/
+pnpm run check         # everything CI checks, except the WebKit tests
+pnpm run test:scripts  # the userscripts in WebKit
+pnpm run test:site     # the built website in WebKit
+pnpm run format        # Prettier
+pnpm run readme        # the script list above, from the metadata blocks
+pnpm run preview       # the built Worker, running locally
 ```
 
-On musl Linux such as Alpine, Cloudflare's `workerd` can't start, so
-`pnpm run dev` skips the Cloudflare plugin and serves the site with Vite alone.
-Worker code isn't exercised there, and `pnpm run preview` needs a glibc system.
+The WebKit tests need `pnpm exec playwright install --with-deps webkit` once.
+They are not Tampermonkey on a real iPhone, so try a script there before
+publishing it. On musl Linux such as Alpine, Cloudflare's `workerd` can't
+start: develop with `pnpm run dev`, and leave `preview` and `test:site` to CI.
 
-### Userscript tests
-
-`tests/userscripts/` runs each script in WebKit, Safari's engine, on an
-emulated iPhone 15. The harness (`harness.ts`) loads a script the way
-Tampermonkey does: it reads the metadata block, downloads `@require` and
-`@resource` files, honours `@match`, `@include`, `@exclude`, `@noframes` and
-`@run-at`, and provides the `GM_*` functions. Pages are served from fixtures, so the
-tests never reach Google or Greasy Fork. Install WebKit once with
-`pnpm exec playwright install --with-deps webkit`.
-
-This is not Tampermonkey on a real iPhone: test there before publishing a
-change. CI runs the tests when the scripts, their tests or the Playwright
-version change, and uploads a report with an iPhone screenshot of each script.
+To add or change a script, follow [SKILLS.md](SKILLS.md).
 
 ## Website
 
-Live at <https://vash-fiery.github.io/userscripts/>.
+<https://vash-fiery.github.io/userscripts/>
 
-The site lists every script in `scripts/` with search, and gives each one a
-page at `/script/<name>` with its screenshots, the sites it runs on, its
-permissions, its source and its metadata block. Everything comes from the
-metadata blocks, so a new script appears once it's committed.
+The site is built from the scripts themselves: their metadata blocks, their
+screenshots and their git history. Each page is written out as finished HTML,
+and React takes over once it loads.
 
-Each script is also served at `/scripts/<name>.user.js`, which is what the
-site's **Install** buttons link to.
+One build serves two hosts, under the same `/userscripts/` path:
 
-Screenshots in `public/screenshots/<name>/` appear on that script's page in
-file-name order; the file name is the caption (`01-settings-menu.png` shows
-as "Settings menu").
+| Host                   | Deployed by                                 | Role                                                                      |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| **GitHub Pages**       | The CI workflow, once every check passes    | The website.                                                              |
+| **Cloudflare Workers** | Workers Builds, Cloudflare's Git connection | A copy, with security headers, that points search engines at the website. |
 
-### Deploying
+Workers Builds runs `npm run build` and `npx cf deploy --prebuilt`, set in the
+Worker's **Settings → Build** in the Cloudflare dashboard. Cloudflare serves the
+files without running the Worker, which only answers the rest: it sends the bare
+domain and old links on to `/userscripts/`, and unknown pages to the not-found
+page. To deploy by hand, run `pnpm exec cf auth login`, then `pnpm run deploy`.
 
-It's built with the Cloudflare CLI (`cf`) as an assets-only Worker and
-deployed by Cloudflare's Git integration (Workers Builds), not by a GitHub
-workflow:
+GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 
-- every push to `main` runs `npm run build` and `npx cf deploy --prebuilt`;
-- every other branch gets a preview from `npx cf previews deploy`, linked in
-  a comment on its pull request.
+## Workflows
 
-Those commands are set in the Worker's **Settings → Build** in the Cloudflare
-dashboard.
+| Workflow           | When                          | What it does                                                                                                                                                 |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CI                 | pull requests, `main`         | Fixes formatting on the pull request, checks and builds everything, and tests in WebKit what the change can affect. On `main`, then deploys to GitHub Pages. |
+| CodeQL             | pull requests, `main`, weekly | Security analysis of the code and the workflows.                                                                                                             |
+| PR triage          | pull requests                 | Labels by title, files and branch, assigns someone, and removes Claude Code footers.                                                                         |
+| Update PRs         | `main`                        | Merges `main` into every open pull request and starts CI on it. Skips changes that are only Markdown.                                                        |
+| Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts.                                                              |
+| Claude Code        | `@claude` mentions            | Works on the issue or pull request when a person asks, as `claude[bot]`.                                                                                     |
 
-To deploy by hand: `pnpm exec cf auth login`, then `pnpm run deploy`.
-
-The Pages workflow also publishes the site to GitHub Pages when a push to
-`main` can change it. That build (`pnpm run build:pages`) sets Vite's `base` to
-`/userscripts/` and leaves out the Cloudflare plugin; the router and links
-add the base path through `withBase()` in `src/lib/router.tsx`. Pages has no
-single-page-app fallback, so the workflow copies `index.html` to `404.html`.
-Set **Settings → Pages → Source** to **GitHub Actions**.
-
-## Continuous integration
-
-| Workflow           | When                          | What it does                                                                                                                                                                                                          |
-| ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, script version check, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when the scripts, their tests or the Playwright version change. |
-| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch in one job; another pushes the result and starts CI on it.                                                                                                          |
-| PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                                           |
-| Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
-| Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `claude[bot]`, for real problems only; silent when clean.                                                                                                                |
-| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks. It commits, and opens pull requests for new branches, as `claude[bot]`.                                                                  |
-| CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation or npm packages.                                                                                            |
-| Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                                                                               |
-
-The **script version check** (`tools/check-scripts.ts`) fails when a published
-script changes without a higher `@version`, or when its file name, `@name`,
-`@namespace` or update URLs change: installed copies would stop updating.
-
-**PR triage** gives every pull request:
-
-- a **type label** from the title's conventional prefix (`fix:`,
-  `feat(site):`) or its first verb: "Fix…" gives `bug`; "Add…", "Update…"
-  give `enhancement`; "Remove…", "Bump…", "Refactor…" give `maintenance`;
-  "Docs…" gives `documentation`. If the title doesn't say, a PR that only
-  changes Markdown gets `documentation` and one that only changes CI,
-  dotfiles or package manifests gets `maintenance`. Anything else gets
-  `needs-triage`, which goes once a type is found.
-- **area labels** from the changed files and branch
-  (`.github/labeler.yml`): `userscript`, `website`, `documentation`,
-  `github actions`, `dependencies`, `accessibility`, `claude`, and a label
-  named after a bot author such as `dependabot`.
-- an **assignee**: the author if they can push to the repository, otherwise
-  the owner. Existing assignees are kept.
-
-It also removes a Claude Code attribution footer from the description.
-Labels are only ever added, so labels set by hand stay.
-
-Triage and Format skip fork and Dependabot pull requests, which get a
-read-only token; Dependabot labels and assigns its own PRs, and CI's Format
-check still reports formatting.
-
-Formatting runs the branch's own code, which nobody may have looked at yet on a
-pull request from `claude[bot]`. So Format does that in a job with a read-only
-token, and a second job, which runs nothing from the branch, pushes the result.
-
-Update PRs skips fork branches, which it can't push to, and leaves a PR that
-conflicts with `main` for you to update, with a warning in its run.
-
-GitHub holds the workflow runs for a commit pushed with a workflow's own token
-until someone approves them on the pull request. Update PRs and Format start CI
-themselves, so its results show without that. Claude Code pushes with the
-Claude app's token instead, which GitHub doesn't hold.
-
-**Dependabot** checks npm packages and GitHub Actions weekly. Minor and patch
-npm updates are grouped, one pull request for development packages and one for
-the rest, and each major version gets its own. TypeScript 6.1 and later is
-held back until `typescript-eslint` supports it.
-
-## Adding a script
-
-[SKILLS.md](SKILLS.md) has the detailed guides for adding, changing and
-testing a script. In short:
-
-1. Copy the template, using a lowercase, hyphenated name:
-
-   ```sh
-   cp templates/template.user.js scripts/my-script.user.js
-   ```
-
-2. Fill in the metadata block, and point `@downloadURL` and `@updateURL` at
-   the new file name. Keep `@grant none` unless the script needs specific
-   `GM_*` APIs, and list only those.
-3. Add a row to the table above, and screenshots if you like.
-4. Add `tests/userscripts/my-script.spec.ts`, with a fixture page for each
-   site the script runs on, and run `pnpm run test:scripts`.
-5. Bump `@version` on every published change so Tampermonkey picks up the update.
-   Never change a published script's file name, `@name`, `@namespace`,
-   `@downloadURL` or `@updateURL`.
+- **Labels** come from the title's first verb or conventional prefix ("Fix…",
+  `feat:`), and from `.github/labeler.yml`. They are only ever added, so labels
+  set by hand stay.
+- **Forks and Dependabot** get a read-only token, so CI reports formatting
+  there instead of fixing it, and triage skips them.
+- **Commits that a workflow pushes** get no checks by themselves: GitHub holds
+  those runs until someone approves them. CI and Update PRs start CI on the
+  commits they push, so its results show without that.
+- **Dependabot** checks npm packages and actions weekly, with minor and patch
+  updates grouped. TypeScript 6.1 and later waits for `typescript-eslint`.
 
 ## License
 
-The repository is licensed under [GPL-3.0](LICENSE). Each script's
-`@license` line states its own license: Greasy Fork — shadcn/ui Dark is MIT.
+The repository is licensed under [GPL-3.0](LICENSE). Each script's `@license`
+line states its own license.
