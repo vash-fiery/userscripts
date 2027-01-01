@@ -122,7 +122,7 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | Workflow           | When                          | What it does                                                                                                                                                                                                          |
 | ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CI                 | pull requests, `main`         | ESLint, Prettier check, typecheck, script version check, build and a credential-free `cf deploy --dry-run` in one job; the userscript tests in WebKit when the scripts, their tests or the Playwright version change. |
-| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch, pushes the result and starts CI on it.                                                                                                                             |
+| Format             | pull requests                 | Runs Prettier and `eslint --fix` on the PR branch in one job; another pushes the result and starts CI on it.                                                                                                          |
 | PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                                           |
 | Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
 | Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `claude[bot]`, for real problems only; silent when clean.                                                                                                                |
@@ -157,8 +157,9 @@ Triage and Format skip fork and Dependabot pull requests, which get a
 read-only token; Dependabot labels and assigns its own PRs, and CI's Format
 check still reports formatting.
 
-Format also skips what `claude[bot]` opens or pushes. It runs the branch's own
-code with a token that can push, and nobody has looked at that code yet.
+Formatting runs the branch's own code, which nobody may have looked at yet on a
+pull request from `claude[bot]`. So Format does that in a job with a read-only
+token, and a second job, which runs nothing from the branch, pushes the result.
 
 Update PRs skips fork branches, which it can't push to, and leaves a PR that
 conflicts with `main` for you to update, with a warning in its run.
