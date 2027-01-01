@@ -34,6 +34,7 @@ Installed scripts update automatically from `main` through their `@updateURL`.
 | `src/`                       | The website: React, Tailwind CSS v4 and shadcn/ui components.               |
 | `public/`                    | Static files, `_headers` and screenshots (`public/screenshots/<name>/`).    |
 | `tests/userscripts/`         | A WebKit spec for each script, and the harness that loads it.               |
+| `playwright.config.ts` | Settings for the WebKit tests, on an emulated iPhone 15. |
 | `tools/userscripts.ts`       | Vite plugin that reads the scripts' metadata blocks for the site.           |
 | `tools/check-scripts.ts`     | Checks that a changed script can still update installed copies.             |
 | `cloudflare.config.ts`       | The Worker: assets only, with single-page-app routing.                      |
