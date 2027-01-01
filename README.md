@@ -125,7 +125,7 @@ Set **Settings → Pages → Source** to **GitHub Actions**.
 | PR triage          | pull requests                 | Adds labels and assigns the PR (see below).                                                                                                                                                                           |
 | Update PRs         | `main`                        | Merges `main` into every open PR branch and starts CI on it (see below).                                                                                                                                              |
 | Claude Code Review | pull requests                 | Reviews the PR and posts inline comments, as `claude[bot]`, for real problems only; silent when clean.                                                                                                                |
-| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks. It commits as `claude[bot]`.                                                                                                             |
+| Claude Code        | `@claude` mentions            | Runs Claude Code on an issue or pull request when a person, not a bot, asks. It commits, and opens pull requests for new branches, as `claude[bot]`.                                                                  |
 | CodeQL             | pull requests, `main`, weekly | Security analysis of the TypeScript and the workflows. Skips pull requests that only change documentation or npm packages.                                                                                            |
 | Pages              | `main`, manual                | Builds the site under `/userscripts/` and publishes it to GitHub Pages, unless only documentation or workflows changed.                                                                                               |
 
@@ -156,12 +156,16 @@ Triage and Format skip fork and Dependabot pull requests, which get a
 read-only token; Dependabot labels and assigns its own PRs, and CI's Format
 check still reports formatting.
 
+Format also skips what `claude[bot]` opens or pushes. It runs the branch's own
+code with a token that can push, and nobody has looked at that code yet.
+
 Update PRs skips fork branches, which it can't push to, and leaves a PR that
 conflicts with `main` for you to update, with a warning in its run.
 
-GitHub holds the workflow runs for a commit that a workflow pushed until
-someone approves them on the pull request. Update PRs and Format start CI
-themselves, so its results show without that.
+GitHub holds the workflow runs for a commit pushed with a workflow's own token
+until someone approves them on the pull request. Update PRs and Format start CI
+themselves, so its results show without that. Claude Code pushes with the
+Claude app's token instead, which GitHub doesn't hold.
 
 **Dependabot** checks npm packages and GitHub Actions weekly. Minor and patch
 npm updates are grouped, one pull request for development packages and one for

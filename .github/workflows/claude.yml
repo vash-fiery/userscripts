@@ -34,6 +34,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          # Otherwise git pushes with this workflow's own token instead of the
+          # Claude app's, and GitHub holds the checks on Claude's commits until
+          # someone approves them.
+          persist-credentials: false
 
       - name: Run Claude Code
         id: claude
@@ -55,7 +59,14 @@ jobs:
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # Optional: Add claude_args to customize behavior and configuration
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr *)'
+          # By default Claude only links to a page for opening the pull request,
+          # which makes whoever clicks it the author. Here it opens the pull
+          # request itself, with the Claude app's token, so that it comes from
+          # claude[bot]. The action adds its own "Create a PR" link to a comment
+          # that has no compare link, so the instructions ask for one.
+          #
+          # Don't set `prompt` for this: it replaces the instructions that the
+          # action takes from the comment.
+          claude_args: |
+            --allowedTools "Bash(gh pr create:*)"
+            --append-system-prompt "In this repository you open pull requests yourself. This replaces the instruction to give a 'Create a PR' link. When you were asked for a code change and pushed it to a new branch that you were set up on, open one pull request for it with `gh pr create --base <base branch> --head <your branch> --title <title> --body <description>`. Don't open one when you only answered or reviewed, when you pushed to the branch of an open pull request, or when you pushed nothing. Follow CLAUDE.md and the section 'Open a pull request' in SKILLS.md: start the title with a verb, fill in .github/pull_request_template.md, tick only the checks you ran, and add no Claude Code footer. If an issue asked for the change, put 'Closes #<issue number>' in the description. In your comment, link the pull request and add a [Compare changes] link to <repository URL>/compare/<base branch>...<your branch>. If the pull request can't be created, say why and give the 'Create a PR' link instead."
