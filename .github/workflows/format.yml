@@ -3,6 +3,10 @@ name: Format
 # Formats a pull request's branch with Prettier and ESLint's fixes, pushes the
 # result and starts CI on it. Fork and Dependabot branches can't be pushed to
 # with this token; CI's Format check still reports them.
+#
+# This runs the branch's own code with a token that can push, so it also skips
+# what claude[bot] opens or pushes: no person has looked at that code yet, and
+# text in an issue or comment could have steered it.
 
 on:
   pull_request:
@@ -21,7 +25,8 @@ jobs:
     name: Prettier and ESLint --fix
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]' &&
+      github.actor != 'claude[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

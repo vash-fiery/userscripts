@@ -156,6 +156,9 @@ Triage and Format skip fork and Dependabot pull requests, which get a
 read-only token; Dependabot labels and assigns its own PRs, and CI's Format
 check still reports formatting.
 
+Format also skips what `claude[bot]` opens or pushes. It runs the branch's own
+code with a token that can push, and nobody has looked at that code yet.
+
 Update PRs skips fork branches, which it can't push to, and leaves a PR that
 conflicts with `main` for you to update, with a warning in its run.
 
