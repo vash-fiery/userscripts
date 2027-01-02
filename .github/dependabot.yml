@@ -33,8 +33,8 @@ updates:
       dependencies:
         dependency-type: production
         update-types: [minor, patch]
-    ignore:
+    # ignore:
       # typescript-eslint needs typescript <6.1.0. Remove this once its peer
       # range accepts TypeScript 7.
-      - dependency-name: typescript
-        versions: ['>=6.1.0']
+    #  - dependency-name: typescript
+    #    versions: ['>=6.1.0']
