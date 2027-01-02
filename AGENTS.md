@@ -69,8 +69,10 @@ CI runs each WebKit suite only when the change can affect it.
 - Workflows push to open PR branches: CI commits formatting fixes, Update PRs
   merges `main` in, and Auto-fix has Claude fix failed checks, review comments
   and conflicts. Fetch and merge the branch before pushing to it again.
-- Keep TypeScript below 6.1 until `typescript-eslint` supports newer
-  versions (see `.github/dependabot.yml`).
+- Two TypeScript versions are installed side by side. `tsc` is TypeScript 7.1,
+  from `@typescript/native`. The `typescript` package is an alias of
+  TypeScript 6 (`tsc6`), which `typescript-eslint` still needs: don't point it
+  at 7 until `typescript-eslint` can run without 6.
 
 ## Changing scripts
 
