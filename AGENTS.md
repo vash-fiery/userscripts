@@ -66,8 +66,9 @@ CI runs each WebKit suite only when the change can affect it.
   conventional prefix or first verb ("Fix…", "Add…", "Remove…",
   "Document…"), so start titles with a verb. "Update…" counts as an
   enhancement, even for a change to the docs.
-- Workflows push to open PR branches: CI commits formatting fixes, and Update
-  PRs merges `main` in. Fetch and merge the branch before pushing to it again.
+- Workflows push to open PR branches: CI commits formatting fixes, Update PRs
+  merges `main` in, and Auto-fix has Claude fix failed checks, review comments
+  and conflicts. Fetch and merge the branch before pushing to it again.
 - Keep TypeScript below 6.1 until `typescript-eslint` supports newer
   versions (see `.github/dependabot.yml`).
 

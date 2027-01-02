@@ -68,7 +68,17 @@ jobs:
                 });
               } catch (error) {
                 if (error.status === 409) {
-                  core.warning(`${name}: conflicts with main, update it by hand`);
+                  core.warning(`${name}: conflicts with main`);
+                  // Dependabot resolves its own.
+                  if (pr.user?.login !== 'dependabot[bot]') {
+                    await github.rest.actions.createWorkflowDispatch({
+                      owner, repo, workflow_id: 'auto-fix.yml', ref: 'main',
+                      inputs: { pr: String(pr.number) },
+                    }).catch((error) => {
+                      core.error(`${name}: Auto-fix didn't start: ${error.message}`);
+                      failed.push(name);
+                    });
+                  }
                 } else {
                   core.error(`${name}: not updated: ${error.message}`);
                   failed.push(name);
