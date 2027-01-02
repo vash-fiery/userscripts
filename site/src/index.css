@@ -68,10 +68,12 @@
   --drop: rgb(0 0 0 / 50%);
 }
 
-/* Two sizes and no others: text is 14px and code is 12px, headings included.
-   In px, so that nothing else can change them. */
+/* Text is 14px, headings included, code is 12px and badges are 11px. There are
+   no other sizes. In px, so that nothing else can change them. */
 @theme {
   --text-*: initial;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
   --text-sm: 14px;
@@ -125,9 +127,10 @@
     font-variant-ligatures: none;
   }
   html {
-    /* Keeps Safari from enlarging text when the phone is turned. */
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
+    /* Safari on iPhone enlarges text in blocks wider than the screen, such as
+       code. Only `none` turns that off (webkit.org/b/304640). */
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
   }
   body {
     @apply bg-background font-sans text-base text-foreground antialiased;
@@ -164,32 +167,32 @@
     var(--tw-shadow);
 }
 
-/* A script's source, highlighted at build time (tools/vite-userscripts.ts).
-   Line numbers come from a counter, so they aren't copied with the code. */
-/* A small control with room around it for a finger. */
-@utility tap-area {
-  position: relative;
-  &::after {
-    position: absolute;
-    inset: -9px -4px;
-    content: '';
-  }
-}
-
+/* A script's source, highlighted at build time (tools/vite-userscripts.ts):
+   the line numbers, which stay on the left, and the code. The row is as wide
+   as the longest line, which keeps the numbers in place all the way. The code
+   itself is no wider than a phone and its lines run out of it, so Safari has no
+   reason to enlarge them. */
 @utility source-code {
-  counter-reset: line;
-  & .line::before {
-    counter-increment: line;
-    content: counter(line);
-    display: inline-block;
-    width: 4ch;
-    margin-right: 2ch;
-    text-align: right;
+  & .rows {
+    display: flex;
+    min-width: 100%;
+  }
+  & .numbers {
+    position: sticky;
+    left: 0;
+    flex: none;
+    padding: 6px 1ch;
+    border-right: 1px solid var(--border);
+    background: var(--background);
     color: var(--muted-foreground);
+    text-align: right;
+    white-space: pre;
+    user-select: none;
   }
   & pre {
-    width: max-content;
-    min-width: 100%;
+    flex: none;
+    width: 20rem;
+    padding: 6px 0 6px 1ch;
     outline: none;
   }
 }

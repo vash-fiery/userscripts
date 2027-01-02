@@ -54,7 +54,7 @@ export function SourceCard({ script }: { script: Userscript }) {
             tabIndex={0}
             role="region"
             aria-label="Source code"
-            className="absolute inset-0 source-code overflow-auto py-1.5 pr-2.5 font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset [&_code]:font-mono"
+            className="source-code absolute inset-0 overflow-auto font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset [&_code]:font-mono"
             // Our own file, highlighted and escaped by Shiki at build time.
             dangerouslySetInnerHTML={{ __html: html }}
           />

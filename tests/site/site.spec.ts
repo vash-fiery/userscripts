@@ -28,8 +28,8 @@ async function expectToFit(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-// Two sizes and no others: text is 14px and code is 12px, and nothing is
-// scaled to look larger or smaller than that.
+// Text is 14px, code is 12px and badges are 11px, and nothing is scaled to look
+// larger or smaller than that.
 async function expectTextSizes(page: Page) {
   const wrong = await page.evaluate(() =>
     [...document.body.querySelectorAll<HTMLElement>('*')]
@@ -42,9 +42,12 @@ async function expectTextSizes(page: Page) {
         const hasText = [...el.childNodes].some(
           (node) => node.nodeType === 3 && node.textContent?.trim(),
         );
-        return (
-          hasText && fontSize !== (/mono/i.test(fontFamily) ? '12px' : '14px')
-        );
+        const size = el.closest('[data-slot=badge]')
+          ? '11px'
+          : /mono/i.test(fontFamily)
+            ? '12px'
+            : '14px';
+        return hasText && fontSize !== size;
       })
       .map(
         (el) =>
@@ -119,13 +122,61 @@ test('links change the page without loading it again', async ({ page }) => {
   expect(problems.get(page)).toEqual([]);
 });
 
-test('the source is highlighted and scrolls by itself', async ({ page }) => {
-  const [script] = scripts;
+test('the source scrolls beside its line numbers', async ({ page }) => {
+  const script = scripts.at(-1)!;
   await page.goto(`script/${script.slug}`);
   const source = page.getByRole('region', { name: 'Source code' });
+  const numbers = source.locator('.numbers');
   await expect(source.locator('.line').first()).toHaveText('// ==UserScript==');
   await expect(source.locator('.line')).toHaveCount(script.lines);
+  await expect(numbers).toHaveText(new RegExp(`^1\n[^]*\n${script.lines}$`));
+
+  const left = () => numbers.evaluate((el) => el.getBoundingClientRect().left);
+  const before = await left();
+  const scrolled = await source.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+    return el.scrollLeft;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  expect(await left()).toBe(before);
+
+  // Every line has its number beside it, and room for its end.
+  const { height, room } = await source.evaluate((el) => {
+    const code = el.querySelector('code')!;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    return {
+      height:
+        el.querySelector('.numbers')!.getBoundingClientRect().height -
+        el.querySelector('pre')!.getBoundingClientRect().height,
+      room:
+        el.getBoundingClientRect().right - range.getBoundingClientRect().right,
+    };
+  });
+  expect(height).toBe(0);
+  expect(room).toBeGreaterThanOrEqual(0);
   await expectToFit(page);
+});
+
+// Safari on iPhone enlarges text in blocks wider than the screen, whatever its
+// font-size says. WebKit on Linux doesn't, so check what prevents it instead.
+test('nothing makes Safari enlarge the source', async ({ page, request }) => {
+  await page.goto(`script/${scripts[0].slug}`);
+  const wide = await page
+    .locator('.source-code pre, .source-code code')
+    .evaluateAll((els) =>
+      els
+        .map((el) => el.getBoundingClientRect().width)
+        .filter((width) => width > document.documentElement.clientWidth),
+    );
+  expect(wide).toEqual([]);
+
+  const sheet = page.locator('link[rel=stylesheet]');
+  const css = await (
+    await request.get((await sheet.getAttribute('href'))!)
+  ).text();
+  const adjust = [...css.matchAll(/-webkit-text-size-adjust:([^;}]+)/g)];
+  expect(adjust.at(-1)?.[1]).toBe('none');
 });
 
 test('Install serves the script as it is in the repository', async ({

@@ -55,7 +55,7 @@ CI runs each WebKit suite only when the change can affect it.
 - The site is dark only: small cards of shadcn/ui components (`radix-nova`
   style) in the VashFX Ember theme: take colors from the tokens in
   `site/src/index.css`, and don't add others. Text is 14px, headings and
-  fields included, and code is 12px: there are no other sizes. Everything is
+  fields included, code is 12px and badges are 11px: there are no other sizes. Everything is
   compact on phones too: buttons are 24px high, rows 24px, card headers 32px and
   gaps 8px. Cards have no padding of their own: a `CardHeader` and the rows
   inside have it. Parts have a slight bevel: the `raised`, `raised-card` and
@@ -72,8 +72,9 @@ CI runs each WebKit suite only when the change can affect it.
 - Metadata blocks are parsed only by `tools/metadata.ts`, and match patterns
   only by `site/src/lib/match.ts`. The site, the tools and the tests share them.
 - The README's script list is generated. Don't edit it by hand.
-- Versions on the site come from git history, and are left out of a build
-  from a shallow clone.
+- Versions on the site come from git history. In CI, `tools/scripts.ts` fetches
+  the rest of a shallow clone, as Cloudflare's is; elsewhere such a build leaves
+  them out.
 - The PR triage labeler takes the type label from the PR title's
   conventional prefix or first verb ("Fix…", "Add…", "Remove…",
   "Document…"), so start titles with a verb. "Update…" counts as an

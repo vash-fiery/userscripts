@@ -16,13 +16,23 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID;
 
 const read = (file: string) => readFileSync(join(SCRIPTS_DIR, file), 'utf8');
 
-const highlight = (file: string) =>
-  codeToHtml(read(file).trimEnd(), {
+// The code beside its line numbers, in a row as wide as the longest line
+// (`source-code` in site/src/index.css).
+async function highlight(file: string) {
+  const source = read(file).trimEnd();
+  const lines = source.split('\n');
+  const html = await codeToHtml(source, {
     lang: 'javascript',
     theme: 'github-dark-default',
     // The page has its own background.
     colorReplacements: { '#0d1117': 'transparent' },
   });
+  const numbers = lines.map((_, i) => i + 1).join('\n');
+  const width = Math.max(...lines.map((line) => line.length));
+  const gutter = String(lines.length).length;
+  // Besides both texts: 1ch on each side of them, and the border.
+  return `<div class="rows" style="width:${width + gutter + 5}ch"><div class="numbers" aria-hidden="true">${numbers}</div>${html}</div>`;
+}
 
 export default function userscripts(): Plugin {
   return {

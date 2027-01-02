@@ -81,7 +81,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
-   Keep it compact: text is 14 pixels and code 12, with no other sizes, and
+   Keep it compact: text is 14 pixels, code 12 and badges 11, with no other sizes, and
    parts are as small as the ones in `AGENTS.md`.
 6. Run `pnpm run check`, then `pnpm run test:site`. It fails on console errors,
    accessibility problems and pages wider than the screen.

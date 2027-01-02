@@ -15,6 +15,8 @@ const ROOT = join(import.meta.dirname, '..');
 export const SCRIPTS_DIR = join(ROOT, 'scripts');
 export const SCREENSHOTS_DIR = join(ROOT, 'site/public/screenshots');
 
+const REPOSITORY = 'https://github.com/vash-fiery/userscripts.git';
+
 const git = (...args: string[]) =>
   execFileSync('git', args, {
     cwd: ROOT,
@@ -22,11 +24,16 @@ const git = (...args: string[]) =>
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
 
-// A shallow clone, such as Cloudflare's build, has only the newest commits.
-// Dates read from it would be wrong, so the site leaves them out there.
+// A shallow clone has only the newest commits, and dates read from it would be
+// wrong. Cloudflare builds from one, so get the rest there. Anywhere else the
+// site leaves versions out.
 function hasFullHistory() {
+  const shallow = () => git('rev-parse', '--is-shallow-repository') !== 'false';
   try {
-    return git('rev-parse', '--is-shallow-repository') === 'false';
+    if (shallow() && process.env.CI) {
+      git('fetch', '--unshallow', '--no-tags', REPOSITORY, 'HEAD');
+    }
+    return !shallow();
   } catch {
     return false;
   }

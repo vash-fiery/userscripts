@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { Download } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { demo } from '@/demos';
@@ -58,13 +59,21 @@ export function ScriptCard({
           {script.description}
         </p>
       </div>
-      <ul className="mt-auto flex divide-x overflow-x-auto border-t bg-background/40 font-mono text-xs whitespace-nowrap *:px-2.5 *:py-1">
-        <li className="text-primary">{script.version}</li>
-        <li>{sites(script).join(', ')}</li>
-        <li className={allowed ? 'text-violet' : 'text-emerald'}>
-          {allowed
-            ? `${allowed} permission${allowed === 1 ? '' : 's'}`
-            : 'no permissions'}
+      <ul className="mt-auto flex flex-wrap gap-1.5 px-2.5 pb-2">
+        <li className="flex">
+          <Badge className="text-primary">{script.version}</Badge>
+        </li>
+        {sites(script).map((site) => (
+          <li key={site} className="flex">
+            <Badge className="text-sky">{site}</Badge>
+          </li>
+        ))}
+        <li className="flex">
+          <Badge className={allowed ? 'text-violet' : 'text-emerald'}>
+            {allowed
+              ? `${allowed} permission${allowed === 1 ? '' : 's'}`
+              : 'no permissions'}
+          </Badge>
         </li>
       </ul>
     </Card>

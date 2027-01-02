@@ -3,7 +3,6 @@ import scripts from 'virtual:userscripts';
 import { ChangesCard } from '@/components/changes-card';
 import { Layout } from '@/components/layout';
 import { ScriptCard } from '@/components/script-card';
-import { SetupCard } from '@/components/setup-card';
 
 export function Home() {
   return (
@@ -14,7 +13,6 @@ export function Home() {
         ))}
       </div>
       <div>
-        <SetupCard />
         <ChangesCard title="Recent changes" scripts={scripts} limit={8} />
       </div>
     </Layout>
