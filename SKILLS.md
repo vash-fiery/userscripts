@@ -106,10 +106,14 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    can write, with its version in a comment. Dependabot updates both.
 4. Fork and Dependabot pull requests get a read-only token and no Actions
    secrets, so skip them in a job that writes.
-5. A commit pushed with the workflow's own token doesn't get its checks by
-   itself. Start `ci.yml` on the branch after pushing, as `push-fixes`,
-   Update PRs and Auto-fix do. Don't use `[skip ci]` instead: squash merging copies commit
-   messages, so it would also skip the deploy from `main`.
+5. GitHub holds the checks on a commit pushed with the workflow's own token
+   until someone approves them. Push with
+   `secrets.FORMAT_TOKEN || github.token`, and start `ci.yml` on the branch
+   only when the secret is missing, as `push-fixes`, Update PRs and Auto-fix
+   do. Such a push starts every pull request workflow, so make sure it can't
+   go in circles. Use the token for nothing but the push, and never in a job
+   that runs the branch's code. Don't use `[skip ci]`: squash merging copies
+   commit messages, so it would also skip the deploy from `main`.
 6. Claude Code Review doesn't run on a pull request that changes
    `claude-code-review.yml`, so check that change on the next one.
 7. `auto-fix.yml` runs from `main`, so a change to it only takes effect once

@@ -30,9 +30,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/github-script@v9
+        env:
+          FORMAT_TOKEN: ${{ secrets.FORMAT_TOKEN }}
         with:
           script: |
             const { owner, repo } = context.repo;
+            // GitHub holds the checks on commits made with the workflow's own
+            // token until someone approves them. FORMAT_TOKEN avoids that. It
+            // is only for the merges: Auto-fix takes a run that a person
+            // started as a request to ignore its limits.
+            const { FORMAT_TOKEN } = process.env;
+            const merger = FORMAT_TOKEN ? getOctokit(FORMAT_TOKEN) : github;
             const pulls = await github.paginate(github.rest.pulls.list, {
               owner, repo, state: 'open', base: 'main', per_page: 100,
             });
@@ -56,7 +64,7 @@ jobs:
                   core.info(`${name}: skipped, it only changes Markdown`);
                   continue;
                 }
-                merge = await github.rest.repos.merge({
+                merge = await merger.rest.repos.merge({
                   owner, repo, base: pr.head.ref, head: 'main',
                   // [dependabot skip] lets Dependabot keep rebasing its own
                   // branches, which it stops doing after anyone else commits.
@@ -90,8 +98,9 @@ jobs:
                 continue;
               }
               core.info(`${name}: updated`);
-              // A commit made with this token starts no workflows, so start
-              // CI for it. Its results show on the pull request.
+              // The merge starts CI, unless it was made with the workflow's own
+              // token.
+              if (FORMAT_TOKEN) continue;
               try {
                 await github.rest.actions.createWorkflowDispatch({
                   owner, repo, workflow_id: 'ci.yml', ref: pr.head.ref,

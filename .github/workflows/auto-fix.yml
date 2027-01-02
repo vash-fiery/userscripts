@@ -353,6 +353,9 @@ jobs:
         with:
           ref: ${{ needs.find.outputs.head }}
           fetch-depth: 0
+          # GitHub holds the checks on commits pushed with the workflow's own
+          # token until someone approves them. FORMAT_TOKEN avoids that.
+          token: ${{ secrets.FORMAT_TOKEN || github.token }}
       - uses: actions/download-artifact@v8
         if: needs.fix.outputs.changed == 'true'
         with:
@@ -363,6 +366,7 @@ jobs:
         if: needs.fix.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          OWN_TOKEN: ${{ !secrets.FORMAT_TOKEN }}
           TASK: ${{ needs.find.outputs.task }}
           BRANCH: ${{ needs.find.outputs.branch }}
           MAIN: ${{ needs.find.outputs.main }}
@@ -399,10 +403,13 @@ jobs:
           # own run.
           git push origin "$commit:refs/heads/$BRANCH"
           echo "pushed=true" >> "$GITHUB_OUTPUT"
-          # Runs for a commit pushed with this token wait for someone to
-          # approve them, so start CI for it. Claude can't run Prettier, so CI
-          # formats the fix too.
-          gh workflow run ci.yml --ref "$BRANCH" -f base="$MAIN" -f fix=true
+          # The push starts CI, which also formats the fix, because Claude can't
+          # run Prettier. With the workflow's own token, CI has to be started.
+          if [ "$OWN_TOKEN" = true ]; then
+            gh workflow run ci.yml --ref "$BRANCH" -f base="$MAIN" -f fix=true
+          fi
+      # With the workflow's own token, because the find job looks for the 👀 of
+      # the account it runs as.
       - name: Mark the review comments
         if: needs.find.outputs.comments != '[]'
         uses: actions/github-script@v9
