@@ -14,6 +14,8 @@ export interface Userscript {
   requires: string[];
   lines: number;
   bytes: number;
+  /** The same iPhone screen with the script off and on. */
+  preview?: { off: string; on: string };
   screenshots: Screenshot[];
   /** Newest first. Empty when the build had no git history. */
   versions: Version[];

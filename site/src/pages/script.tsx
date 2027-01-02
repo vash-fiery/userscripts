@@ -1,303 +1,247 @@
-import scripts from 'virtual:userscripts';
-import {
-  CircleAlert,
-  CodeXml,
-  Ellipsis,
-  Link as LinkIcon,
-  Share,
-} from 'lucide-react';
-import type * as React from 'react';
-import { useParams } from 'react-router';
+import { Link as LinkIcon } from 'lucide-react';
+import * as React from 'react';
+import { Link } from 'react-router';
 
 import { InstallButton } from '@/components/install-button';
-import { PageHeader } from '@/components/page-header';
-import { Screenshots } from '@/components/screenshots';
-import { SourceView } from '@/components/source-view';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
+import { Phone } from '@/components/phone';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '@/components/ui/table';
 import { copy } from '@/lib/copy';
-import { siteLabel, sites } from '@/lib/match';
+import { sites } from '@/lib/match';
 import {
   formatDate,
-  installUrl,
+  href,
   library,
   pagePath,
   permissions,
   publicUrl,
   REPO,
-  sourceUrl,
+  sourcePath,
 } from '@/lib/site';
 import type { Userscript } from '@/lib/userscript';
-import { NotFoundPage } from '@/pages/not-found';
 
-export function ScriptPage() {
-  const { slug } = useParams();
-  const script = scripts.find((s) => s.slug === slug);
-  // The key starts each script's page over, on its first tab.
-  return script ? (
-    <ScriptDetails key={slug} script={script} />
-  ) : (
-    <NotFoundPage />
-  );
-}
+const link =
+  'underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground pointer-coarse:inline-block pointer-coarse:py-2';
 
-function ScriptDetails({ script }: { script: Userscript }) {
+/** One script: two phones to compare, its label, its pictures, its past. */
+export function ScriptPage({ script }: { script: Userscript }) {
   return (
-    <article>
-      <PageHeader
-        title={script.name}
-        badge={<Badge variant="outline">{script.version}</Badge>}
-      >
-        {script.description}
-      </PageHeader>
-      <div className="mt-4 flex gap-2">
-        <InstallButton script={script} size="lg" />
-        <MoreMenu script={script} />
+    <article className="mx-auto w-full max-w-6xl px-5 pt-8 md:px-10 md:pt-14">
+      <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
+        <header>
+          <h1 className="text-4xl leading-[1.02] font-semibold tracking-tighter text-balance md:text-6xl">
+            {script.name}
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-pretty text-muted-foreground md:text-lg">
+            {script.description}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-2">
+            <InstallButton script={script} size="lg" />
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => void copy(publicUrl(pagePath(script)), 'Link')}
+            >
+              <LinkIcon />
+              Copy link
+            </Button>
+          </div>
+        </header>
+        {script.preview && (
+          <div className="grid grid-cols-2 gap-3 sm:mx-auto sm:w-[32rem] sm:gap-6">
+            {[false, true].map((on) => (
+              <figure key={String(on)}>
+                <Phone
+                  script={script}
+                  on={on}
+                  className="aspect-[4/7] w-full rounded-[1.75rem] sm:rounded-[2.25rem]"
+                />
+                <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                  {on ? 'Script on' : 'Script off'}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <Tabs defaultValue="overview" className="gap-4">
-          <TabsList className="w-full sm:w-fit">
-            <TabsTrigger value="overview" className="sm:px-4">
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="source" className="sm:px-4">
-              Source
-            </TabsTrigger>
-            {script.versions.length > 0 && (
-              <TabsTrigger value="versions" className="sm:px-4">
-                Versions
-              </TabsTrigger>
-            )}
-          </TabsList>
-          <TabsContent value="overview" className="grid min-w-0 gap-4">
-            <Overview script={script} />
-          </TabsContent>
-          <TabsContent value="source" className="min-w-0">
-            <SourceView script={script} />
-          </TabsContent>
-          <TabsContent value="versions">
-            <Versions script={script} />
-          </TabsContent>
-        </Tabs>
-        <Facts script={script} />
-      </div>
+      <Label script={script} />
+      <Pictures script={script} />
+      <Past script={script} />
     </article>
   );
 }
 
-function MoreMenu({ script }: { script: Userscript }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon-lg" aria-label="More">
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuItem
-          onSelect={() => void copy(publicUrl(pagePath(script)), 'Link')}
-        >
-          <LinkIcon />
-          Copy link to this page
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() =>
-            void copy(
-              new URL(installUrl(script), publicUrl()).href,
-              'Install link',
-            )
-          }
-        >
-          <Share />
-          Copy install link
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <a href={sourceUrl(script)}>
-            <CodeXml />
-            View on GitHub
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href={`${REPO}/issues`}>
-            <CircleAlert />
-            Report a problem
-          </a>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function Facts({ script }: { script: Userscript }) {
-  const released = script.versions[0]?.date;
-  const facts = [
-    ['Runs on', sites(script).join(', ')],
-    ['Version', script.version],
-    ['Released', released && formatDate(released)],
-    ['License', script.license],
-    ['Size', `${script.lines} lines, ${Math.ceil(script.bytes / 1024)} KB`],
-  ].filter(([, value]) => value);
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Details</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid gap-3">
-          {facts.map(([term, value]) => (
-            <div key={term} className="flex justify-between gap-4">
-              <dt className="shrink-0 text-muted-foreground">{term}</dt>
-              <dd className="min-w-0 text-right break-words">{value}</dd>
-            </div>
+// Everything to know before installing, in one table.
+function Label({ script }: { script: Userscript }) {
+  const allowed = permissions(script.grants);
+  const rows: [string, React.ReactNode][] = [
+    [
+      'Runs on',
+      <>
+        {sites(script)
+          .join(', ')
+          .replace(/^every/, 'Every')}
+        <Code>{script.matches.join('\n')}</Code>
+      </>,
+    ],
+    [
+      'Allowed to',
+      allowed.length === 0 ? (
+        'Change the pages it runs on, and nothing else'
+      ) : (
+        <ul className="grid gap-2">
+          {allowed.map(([what, grants]) => (
+            <li key={what}>
+              {what}
+              <Code>{grants.join(', ')}</Code>
+            </li>
           ))}
-        </dl>
-      </CardContent>
-    </Card>
+        </ul>
+      ),
+    ],
+  ];
+  if (script.requires.length > 0) {
+    rows.push([
+      'Loads',
+      <ul>
+        {script.requires.map((url) => {
+          const { file, name, version } = library(url);
+          return (
+            <li key={url} className="not-last:mb-2">
+              <a href={url} className={link}>
+                {file}
+              </a>
+              {name && <Code>{`${name} ${version}`}</Code>}
+            </li>
+          );
+        })}
+      </ul>,
+    ]);
+  }
+  rows.push(
+    [
+      'Source',
+      <Link to={`/${sourcePath(script)}`} className={link}>
+        Read all {script.lines} lines
+      </Link>,
+    ],
+    ['License', script.license],
+  );
+  return (
+    <Table className="mt-16 text-base md:mt-24">
+      <TableBody className="border-y">
+        {rows.map(([term, value]) => (
+          <TableRow key={term} className="hover:bg-transparent">
+            <TableHead
+              scope="row"
+              className="w-28 py-4 pl-0 align-top font-normal text-muted-foreground md:w-64"
+            >
+              {term}
+            </TableHead>
+            <TableCell className="py-4 pr-0 align-top whitespace-normal">
+              {value}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
-function Overview({ script }: { script: Userscript }) {
-  const granted = permissions(script.grants);
+function Code({ children }: { children: string }) {
   return (
-    <>
-      {script.screenshots.length > 0 && <Screenshots script={script} />}
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <div className="grid gap-4">
-          <ListCard title="Where it runs">
-            {script.matches.map((pattern) => (
-              <Row key={pattern} code={pattern}>
-                <span className="inline-block first-letter:uppercase">
-                  {siteLabel(pattern)}
-                </span>
-              </Row>
-            ))}
-          </ListCard>
-          {script.requires.length > 0 && (
-            <ListCard title="Libraries it loads">
-              {script.requires.map((url) => {
-                const { file, name, version } = library(url);
-                return (
-                  <Row key={url} code={name && `${name} ${version}`}>
-                    <a
-                      href={url}
-                      className="underline underline-offset-4 hover:text-muted-foreground"
-                    >
-                      {file}
-                    </a>
-                  </Row>
-                );
-              })}
-            </ListCard>
-          )}
-        </div>
-        <ListCard title="What it may do">
-          {granted.length === 0 ? (
-            <Row>
-              Change the pages it runs on. It asks Tampermonkey for no extra
-              permissions.
-            </Row>
-          ) : (
-            granted.map(([what, grants]) => (
-              <Row key={what} code={grants.join(', ')}>
-                {what}
-              </Row>
-            ))
-          )}
-        </ListCard>
-      </div>
-    </>
-  );
-}
-
-function ListCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="-my-3 divide-y">{children}</ul>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Row({ code, children }: { code?: string; children: React.ReactNode }) {
-  return (
-    <li className="py-3 text-pretty">
+    <code className="mt-1 block font-mono text-xs leading-5 break-all whitespace-pre-line text-muted-foreground">
       {children}
-      {code && (
-        <code className="mt-1 block font-mono text-xs break-all text-muted-foreground">
-          {code}
-        </code>
-      )}
-    </li>
+    </code>
   );
 }
 
-function Versions({ script }: { script: Userscript }) {
+function Pictures({ script }: { script: Userscript }) {
+  const wide = script.screenshots.filter((s) => s.width > s.height);
+  if (wide.length === 0) return null;
   return (
-    <Accordion
-      type="multiple"
-      defaultValue={script.versions.slice(0, 1).map((v) => v.version)}
+    <section
+      aria-label="On a wider screen"
+      className="mt-16 grid gap-4 md:mt-24 md:grid-cols-2"
     >
-      {script.versions.map(({ version, date, changes }, i) => (
-        <AccordionItem key={version + date} value={version}>
-          <AccordionTrigger>
-            <span className="flex flex-wrap items-center gap-2">
-              {version}
-              {i === 0 && <Badge variant="secondary">Latest</Badge>}
-              <time
-                dateTime={date}
-                className="font-normal text-muted-foreground"
-              >
-                {formatDate(date)}
-              </time>
-            </span>
-          </AccordionTrigger>
-          <AccordionContent>
-            <ul>
-              {changes.map(({ hash, subject }) => (
-                <li key={hash}>
-                  <a
-                    href={`${REPO}/commit/${hash}`}
-                    className="inline-block py-1.5 text-pretty break-words pointer-coarse:py-3"
-                  >
-                    {subject}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </AccordionContent>
-        </AccordionItem>
+      {wide.map(({ src, caption, width, height }) => (
+        <figure key={src} className="md:only:col-span-2">
+          <img
+            src={href(src)}
+            alt=""
+            width={width}
+            height={height}
+            loading="lazy"
+            className="w-full rounded-2xl ring-1 ring-foreground/10"
+          />
+          <figcaption className="mt-3 text-sm text-muted-foreground">
+            {caption}
+          </figcaption>
+        </figure>
       ))}
-    </Accordion>
+    </section>
+  );
+}
+
+const RECENT = 3;
+
+function Past({ script }: { script: Userscript }) {
+  const [all, setAll] = React.useState(false);
+  const { versions } = script;
+  if (versions.length === 0) return null;
+  return (
+    <section className="mt-16 md:mt-24">
+      <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
+        What changed
+      </h2>
+      <ol className="mt-6 grid gap-8">
+        {(all ? versions : versions.slice(0, RECENT)).map(
+          ({ version, date, changes }) => (
+            <li
+              key={version + date}
+              className="grid gap-x-8 gap-y-1 md:grid-cols-[15rem_1fr]"
+            >
+              <p>
+                <span className="font-medium">{version}</span>
+                <time
+                  dateTime={date}
+                  className="ml-3 text-sm text-muted-foreground"
+                >
+                  {formatDate(date)}
+                </time>
+              </p>
+              <ul>
+                {changes.map(({ hash, subject }) => (
+                  <li key={hash}>
+                    <a
+                      href={`${REPO}/commit/${hash}`}
+                      className="inline-block text-pretty break-words text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2.5"
+                    >
+                      {subject}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ),
+        )}
+      </ol>
+      {!all && versions.length > RECENT && (
+        <Button
+          variant="secondary"
+          className="mt-8"
+          onClick={() => setAll(true)}
+        >
+          Show {versions.length - RECENT} older
+        </Button>
+      )}
+    </section>
   );
 }

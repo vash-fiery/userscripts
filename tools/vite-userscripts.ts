@@ -3,7 +3,7 @@
 // - `virtual:userscripts` exports what the site shows about each one.
 // - scripts/<slug>.user.js is the script itself, which Install links open.
 // - source/<slug>.txt is its highlighted source, as HTML, which the page loads when
-//   someone opens the Source tab.
+//   someone opens its source page.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ const highlight = (file: string) =>
   codeToHtml(read(file).trimEnd(), {
     lang: 'javascript',
     theme: 'github-dark-default',
-    // The card behind it has its own background.
+    // The page has its own background.
     colorReplacements: { '#0d1117': 'transparent' },
   });
 

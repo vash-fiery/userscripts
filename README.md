@@ -73,8 +73,9 @@ To add or change a script, follow [SKILLS.md](SKILLS.md).
 
 The site is built from the scripts themselves: their metadata blocks, their
 screenshots and their git history. It is a React app built with
-[shadcn/ui](https://ui.shadcn.com/): a sidebar, a search on every page
-(Command-K), and a page for each script. Each page is also written out as
+[shadcn/ui](https://ui.shadcn.com/): phones whose switches show
+each script on and off, a page that checks which scripts run on a link, a setup
+checklist, and two pages for each script, one of them its source. Each page is also written out as
 finished HTML, so it can be read before the app loads.
 
 One build serves two hosts, under the same `/userscripts/` path:

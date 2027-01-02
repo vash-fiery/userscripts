@@ -74,7 +74,8 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    theme tokens in `site/src/index.css`. Add a missing component with
    `pnpm dlx shadcn add <name>`.
 3. A new page goes in `site/src/lib/page.ts` and `site/src/app.tsx`, and in
-   the sidebar (`site/src/components/app-sidebar.tsx`).
+   the dock (`site/src/components/dock.tsx`) if people should find it from
+   anywhere.
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
@@ -87,11 +88,16 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 
 1. Put the images in `site/public/screenshots/<name>/`, where `<name>` is the
    script's file name without `.user.js`.
-2. Name them in the order to show them. The file name is the caption:
+2. Add `off.webp` and `on.webp`: the same page on an iPhone without the script
+   and with it, 390 by 700 points at twice the size (780 by 1400 pixels). The
+   switches on the home page go between them, and the script's page shows them
+   side by side. Keep what matters in the top 600 points, since the home page
+   cuts off the rest.
+3. Name the others in the order to show them. The file name is the caption:
    `01-settings-menu.webp` shows as "Settings menu". The first one is also the
-   script's picture on the home page and in link previews.
-3. Prefer WebP: it is about half the size of PNG here.
-4. Check the script's page at `/script/<name>` with `pnpm run dev`.
+   script's picture in link previews. Its page shows only the landscape ones.
+4. Prefer WebP: it is about half the size of PNG here.
+5. Check the home page and the script's page at `/script/<name>` with `pnpm run dev`.
 
 ## Change a workflow
 

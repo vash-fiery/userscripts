@@ -9,6 +9,8 @@ export const href = (path = '') => import.meta.env.BASE_URL + path;
 export const publicUrl = (path = '') => ORIGIN + href(path);
 
 export const pagePath = (s: Userscript) => `script/${s.slug}`;
+/** The page that shows a script's source. */
+export const sourcePath = (s: Userscript) => `source/${s.slug}`;
 export const installUrl = (s: Userscript) => href(`scripts/${s.slug}.user.js`);
 export const sourceUrl = (s: Userscript) =>
   `${REPO}/blob/main/scripts/${s.slug}.user.js`;

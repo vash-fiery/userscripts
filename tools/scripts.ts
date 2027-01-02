@@ -58,21 +58,43 @@ function versions(path: string): Version[] {
   return found;
 }
 
-// Images in site/public/screenshots/<slug>/, in file-name order. The file
-// name is the caption: 01-settings-menu.webp shows as "Settings menu".
-function screenshots(slug: string): Screenshot[] {
+const IMAGE = /\.(png|jpe?g|webp|gif|avif)$/i;
+const PREVIEW = /^(off|on)\.[^.]+$/;
+
+function images(slug: string) {
   const dir = join(SCREENSHOTS_DIR, slug);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter((file) => /\.(png|jpe?g|webp|gif|avif)$/i.test(file))
-    .sort()
+    .filter((file) => IMAGE.test(file))
+    .sort();
+}
+
+// off.webp and on.webp: one iPhone screen without the script and with it.
+function preview(slug: string): Userscript['preview'] {
+  const find = (name: string) =>
+    images(slug).find((file) => file.startsWith(`${name}.`));
+  const [off, on] = [find('off'), find('on')];
+  if (!off || !on) return undefined;
+  return {
+    off: `screenshots/${slug}/${off}`,
+    on: `screenshots/${slug}/${on}`,
+  };
+}
+
+// The other images in site/public/screenshots/<slug>/, in file-name order. The file
+// name is the caption: 01-settings-menu.webp shows as "Settings menu".
+function screenshots(slug: string): Screenshot[] {
+  return images(slug)
+    .filter((file) => !PREVIEW.test(file))
     .map((file) => {
       const words = file
         .replace(/\.[^.]+$/, '')
         .replace(/^\d+[-_ ]*/, '')
         .replace(/[-_]+/g, ' ')
         .trim();
-      const { width, height } = imageSize(readFileSync(join(dir, file)));
+      const { width, height } = imageSize(
+        readFileSync(join(SCREENSHOTS_DIR, slug, file)),
+      );
       return {
         src: `screenshots/${slug}/${file}`,
         caption: words.charAt(0).toUpperCase() + words.slice(1),
@@ -110,6 +132,7 @@ export function readUserscripts({ history = true } = {}): Userscript[] {
       requires: all(meta, 'require'),
       lines: source.trimEnd().split('\n').length,
       bytes: Buffer.byteLength(source),
+      preview: preview(slug),
       screenshots: screenshots(slug),
       versions: withHistory ? versions(`scripts/${file}`) : [],
     };

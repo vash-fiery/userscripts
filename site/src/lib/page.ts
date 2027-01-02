@@ -1,13 +1,11 @@
 import scripts from 'virtual:userscripts';
 
-import { pagePath } from '@/lib/site';
+import { pagePath, sourcePath } from '@/lib/site';
 
 /** A page of the site: its address, and what a tab or link preview shows. */
 export interface Page {
   /** Under the base path, without a leading slash. */
   path: string;
-  /** Short name, for the breadcrumb. */
-  label: string;
   title: string;
   description: string;
   image?: string;
@@ -15,23 +13,26 @@ export interface Page {
 
 export const HOME: Page = {
   path: '',
-  label: 'Scripts',
   title: 'Userscripts for Safari on iPhone',
   description:
-    'Small scripts that change how a site works, for Tampermonkey in Safari on iPhone and iPad.',
+    'See what each script changes, with a switch that turns it on and off. For Tampermonkey in Safari on iPhone and iPad.',
+};
+
+export const CHECK: Page = {
+  path: 'check',
+  title: 'Check a page for userscripts',
+  description: 'Paste a link to see which of these scripts run on that page.',
 };
 
 export const SETUP: Page = {
   path: 'setup',
-  label: 'Set up',
-  title: 'Set up Tampermonkey in Safari',
+  title: 'Get Safari ready for userscripts',
   description:
     'How to get Tampermonkey, turn it on in Safari on iPhone or iPad, and install a script.',
 };
 
 export const NOT_FOUND: Page = {
   path: '404',
-  label: 'Page not found',
   title: 'Page not found',
   description: 'There is no page at this address.',
 };
@@ -39,14 +40,21 @@ export const NOT_FOUND: Page = {
 /** Every page with an address of its own. */
 export const PAGES: Page[] = [
   HOME,
+  CHECK,
   SETUP,
-  ...scripts.map((script) => ({
-    path: pagePath(script),
-    label: script.name,
-    title: `${script.name}, a userscript`,
-    description: script.description,
-    image: script.screenshots[0]?.src,
-  })),
+  ...scripts.flatMap((script) => [
+    {
+      path: pagePath(script),
+      title: `${script.name}, a userscript`,
+      description: script.description,
+      image: script.screenshots[0]?.src,
+    },
+    {
+      path: sourcePath(script),
+      title: `Source of ${script.name}`,
+      description: `All ${script.lines} lines of ${script.slug}.user.js.`,
+    },
+  ]),
 ];
 
 /** The page at a router path such as "/script/x". */
