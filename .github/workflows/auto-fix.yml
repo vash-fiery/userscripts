@@ -353,19 +353,8 @@ jobs:
           name: fix
           path: ${{ runner.temp }}/fix
       - run: git apply --index "$RUNNER_TEMP/fix/fix.patch"
-      # Not ./.github/actions/setup, because that saves a cache. This workflow
-      # runs on main, so what the branch put in it would reach the deploy.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - run: pnpm install --frozen-lockfile
-      - name: Fix formatting, lint and the README's script list
+      - name: Prepare tidy patch without executing branch code
         run: |
-          # What can't be fixed is reported by CI.
-          pnpm run lint:fix || true
-          pnpm run readme || true
-          pnpm run format || true
           git add --all
           git diff --cached --binary HEAD > "$RUNNER_TEMP/tidy.patch"
       - uses: actions/upload-artifact@v7
