@@ -119,7 +119,8 @@ GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
   those runs until someone approves them. CI, Update PRs and Auto-fix start CI
   on the commits they push, so its results show without that.
 - **Dependabot** checks npm packages and actions weekly, with minor and patch
-  updates grouped. TypeScript 6.1 and later waits for `typescript-eslint`.
+  updates grouped. `tsc` is TypeScript 7 (`@typescript/native`), while the
+  `typescript` package stays on 6 for `typescript-eslint`.
 
 ## License
 
