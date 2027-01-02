@@ -1,44 +1,97 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui tokens, dark only: aubergine surfaces, warm white text, marigold
-   for the one thing to do, and mint for "this script runs here". */
+/* What the components in components/ui/ need from shadcn/tailwind.css, without
+   the shadcn package. */
+@custom-variant data-open {
+  &:where([data-state='open']) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state='closed']) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-active {
+  &:where([data-state='active']),
+  &:where([data-active]:not([data-active='false'])) {
+    @slot;
+  }
+}
+
+/* The VashFX Ember theme, as shadcn/ui's tokens: cards lit from above on a
+   deeper background, and one ember accent. The site is dark only. */
 :root {
   color-scheme: dark;
-  --radius: 0.75rem;
-  --background: oklch(0.235 0.047 306);
-  --foreground: oklch(0.955 0.014 75);
-  --card: oklch(0.275 0.053 306);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.3 0.055 306);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.83 0.145 75);
-  --primary-foreground: oklch(0.24 0.05 60);
-  --secondary: oklch(0.34 0.06 306);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.3 0.055 306);
-  --muted-foreground: oklch(0.8 0.035 306);
-  --accent: oklch(0.37 0.065 306);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.72 0.17 22);
-  --success: oklch(0.86 0.12 168);
-  --border: oklch(0.4 0.06 306);
-  --input: oklch(0.58 0.07 306);
-  --ring: oklch(0.83 0.145 75);
+  --radius: 0.5rem;
+  --background: #0c0c0e;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #26262b;
+  --popover-foreground: #fafafa;
+  --primary: #fb923c;
+  --primary-foreground: #0c0c0e;
+  --secondary: #26262b;
+  --secondary-foreground: #fafafa;
+  --muted: #26262b;
+  --muted-foreground: #a1a1aa;
+  --accent: #26262b;
+  --accent-foreground: #fafafa;
+  --destructive: #fb7185;
+  --border: #34343a;
+  --input: #34343a;
+  --ring: #fb923c;
+
+  /* Series colors. A text label always says the same. */
+  --sky: #38bdf8;
+  --emerald: #34d399;
+  --violet: #a78bfa;
+  --rose: #fb7185;
+
+  /* The lighter top of a raised surface, and the edges of a bevel. */
+  --card-top: #1f1f23;
+  --secondary-top: #2e2e34;
+  --bevel-light: rgb(255 255 255 / 9%);
+  --bevel-shade: rgb(0 0 0 / 55%);
+  --drop: rgb(0 0 0 / 50%);
+}
+
+/* Text is 14px, headings included, code is 12px and badges are 11px. There are
+   no other sizes. In px, so that nothing else can change them. */
+@theme {
+  --text-*: initial;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 18px;
 }
 
 @theme inline {
-  /* One variable family for everything: its MONO axis turns the text face
-     into the code face. */
-  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Recursive Variable', ui-monospace, Menlo, monospace;
-  --font-mono--font-variation-settings: 'MONO' 1;
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -54,50 +107,101 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sky: var(--sky);
+  --color-emerald: var(--emerald);
+  --color-violet: var(--violet);
+  --color-rose: var(--rose);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background font-sans text-foreground antialiased;
-    /* Keeps Safari from enlarging text when the phone is turned. */
-    -webkit-text-size-adjust: 100%;
+  code,
+  pre,
+  .font-mono {
+    /* Patterns and source show the characters they hold, not ligatures. */
+    font-variant-ligatures: none;
   }
-  ::selection {
-    @apply bg-primary text-primary-foreground;
+  html {
+    /* Safari on iPhone enlarges text in blocks wider than the screen, such as
+       code. Only `none` turns that off (webkit.org/b/304640). */
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+  }
+  body {
+    @apply bg-background font-sans text-base text-foreground antialiased;
   }
 }
 
-/* A script's source, highlighted at build time (tools/vite-userscripts.ts).
-   Line numbers come from a counter, so they aren't copied with the code. */
+/* A slight bevel. Raised parts are lit from above and drop a shadow; wells,
+   such as code and fields, are cut into the page. All keep the focus ring,
+   which Tailwind also draws with box-shadow. */
+@utility raised-edges {
+  --tw-shadow:
+    inset 0 1px 0 var(--bevel-light), inset 0 -1px 0 var(--bevel-shade),
+    0 1px 2px var(--drop), 0 4px 10px -4px var(--drop);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+}
+@utility raised-card {
+  @apply raised-edges;
+  background-image: linear-gradient(var(--card-top), var(--card) 48px);
+}
+@utility raised {
+  @apply raised-edges;
+  background-image: linear-gradient(var(--secondary-top), var(--secondary));
+}
+@utility well {
+  --tw-shadow:
+    inset 0 1px 3px var(--bevel-shade), inset 0 1px 0 var(--bevel-shade),
+    0 1px 0 var(--bevel-light);
+  background-color: var(--background);
+  background-image: none;
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+}
+
+/* A script's source, highlighted at build time (tools/vite-userscripts.ts):
+   the line numbers, which stay on the left, and the code. The row is as wide
+   as the longest line, which keeps the numbers in place all the way. The code
+   itself is no wider than a phone and its lines run out of it, so Safari has no
+   reason to enlarge them. */
 @utility source-code {
-  counter-reset: line;
-  & .line::before {
-    counter-increment: line;
-    content: counter(line);
-    display: inline-block;
-    width: 4ch;
-    margin-right: 2ch;
-    text-align: right;
+  & .rows {
+    display: flex;
+    min-width: 100%;
+  }
+  & .numbers {
+    position: sticky;
+    left: 0;
+    flex: none;
+    padding: 6px 1ch;
+    border-right: 1px solid var(--border);
+    background: var(--background);
     color: var(--muted-foreground);
-    opacity: 0.65;
+    text-align: right;
+    white-space: pre;
+    user-select: none;
   }
   & pre {
-    width: max-content;
-    min-width: 100%;
+    flex: none;
+    width: 20rem;
+    padding: 6px 0 6px 1ch;
     outline: none;
   }
 }
 
-/* Cross-fade between pages in browsers that can. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

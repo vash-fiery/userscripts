@@ -15,6 +15,8 @@ const ROOT = join(import.meta.dirname, '..');
 export const SCRIPTS_DIR = join(ROOT, 'scripts');
 export const SCREENSHOTS_DIR = join(ROOT, 'site/public/screenshots');
 
+const REPOSITORY = 'https://github.com/vash-fiery/userscripts.git';
+
 const git = (...args: string[]) =>
   execFileSync('git', args, {
     cwd: ROOT,
@@ -22,11 +24,16 @@ const git = (...args: string[]) =>
     stdio: ['ignore', 'pipe', 'ignore'],
   }).trim();
 
-// A shallow clone, such as Cloudflare's build, has only the newest commits.
-// Dates read from it would be wrong, so the site leaves them out there.
+// A shallow clone has only the newest commits, and dates read from it would be
+// wrong. Cloudflare builds from one, so get the rest there. Anywhere else the
+// site leaves versions out.
 function hasFullHistory() {
+  const shallow = () => git('rev-parse', '--is-shallow-repository') !== 'false';
   try {
-    return git('rev-parse', '--is-shallow-repository') === 'false';
+    if (shallow() && process.env.CI) {
+      git('fetch', '--unshallow', '--no-tags', REPOSITORY, 'HEAD');
+    }
+    return !shallow();
   } catch {
     return false;
   }
@@ -58,21 +65,37 @@ function versions(path: string): Version[] {
   return found;
 }
 
-// Images in site/public/screenshots/<slug>/, in file-name order. The file
-// name is the caption: 01-settings-menu.webp shows as "Settings menu".
-function screenshots(slug: string): Screenshot[] {
+const IMAGE = /\.(png|jpe?g|webp|gif|avif)$/i;
+const NAMED = /^card\.[^.]+$/;
+
+function images(slug: string) {
   const dir = join(SCREENSHOTS_DIR, slug);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter((file) => /\.(png|jpe?g|webp|gif|avif)$/i.test(file))
-    .sort()
+    .filter((file) => IMAGE.test(file))
+    .sort();
+}
+
+// card.webp: the picture in link previews, if it isn't the first screenshot.
+function card(slug: string) {
+  const file = images(slug).find((name) => name.startsWith('card.'));
+  return file && `screenshots/${slug}/${file}`;
+}
+
+// The other images in site/public/screenshots/<slug>/, in file-name order. The file
+// name is the caption: 01-settings-menu.webp shows as "Settings menu".
+function screenshots(slug: string): Screenshot[] {
+  return images(slug)
+    .filter((file) => !NAMED.test(file))
     .map((file) => {
       const words = file
         .replace(/\.[^.]+$/, '')
         .replace(/^\d+[-_ ]*/, '')
         .replace(/[-_]+/g, ' ')
         .trim();
-      const { width, height } = imageSize(readFileSync(join(dir, file)));
+      const { width, height } = imageSize(
+        readFileSync(join(SCREENSHOTS_DIR, slug, file)),
+      );
       return {
         src: `screenshots/${slug}/${file}`,
         caption: words.charAt(0).toUpperCase() + words.slice(1),
@@ -110,6 +133,7 @@ export function readUserscripts({ history = true } = {}): Userscript[] {
       requires: all(meta, 'require'),
       lines: source.trimEnd().split('\n').length,
       bytes: Buffer.byteLength(source),
+      card: card(slug),
       screenshots: screenshots(slug),
       versions: withHistory ? versions(`scripts/${file}`) : [],
     };

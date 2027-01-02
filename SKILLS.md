@@ -70,15 +70,19 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 ## Change the website
 
 1. Run `pnpm run dev` and open <http://localhost:5173/userscripts/>.
-2. Use the theme tokens in `site/src/index.css` and the components in
-   `site/src/components/ui/` before adding new ones.
-3. Write links with `href()` from `site/src/lib/site.ts`. A new page also goes
-   in `site/src/app.tsx` and `site/src/prerender.tsx`.
+2. Build from the shadcn/ui components in `site/src/components/ui/` and the
+   theme tokens in `site/src/index.css`. Add a missing component with
+   `pnpm dlx shadcn add <name>`.
+3. The home page is a card for each script, and a script's page shows the rest
+   (`site/src/pages/`). Something new is usually a card in
+   `site/src/components/`, or a row in one. A new page goes in
+   `site/src/lib/page.ts` and `site/src/app.tsx`. A script's icon and its
+   two-line diff are in `site/src/demos.tsx`.
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
-   Tap targets are at least 44 pixels (`size="lg"` on a button), and inputs
-   have text of at least 16 pixels.
+   Keep it compact: text is 14 pixels, code 12 and badges 11, with no other sizes, and
+   parts are as small as the ones in `AGENTS.md`.
 6. Run `pnpm run check`, then `pnpm run test:site`. It fails on console errors,
    accessibility problems and pages wider than the screen.
 
@@ -88,7 +92,8 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    script's file name without `.user.js`.
 2. Name them in the order to show them. The file name is the caption:
    `01-settings-menu.webp` shows as "Settings menu". The first one is also the
-   script's picture on the home page and in link previews.
+   script's picture in link previews. The site shows them as thumbnails.
+   For another picture in link previews, add `card.webp`.
 3. Prefer WebP: it is about half the size of PNG here.
 4. Check the script's page at `/script/<name>` with `pnpm run dev`.
 

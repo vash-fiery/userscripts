@@ -13,12 +13,13 @@ export const installUrl = (s: Userscript) => href(`scripts/${s.slug}.user.js`);
 export const sourceUrl = (s: Userscript) =>
   `${REPO}/blob/main/scripts/${s.slug}.user.js`;
 
-// UTC, so that the prerendered page and the browser write the same day.
-export const formatDate = (iso: string) =>
+/** "Dec 22", and "Dec 22, 2025" in another year than `now`. */
+export const formatDate = (iso: string, now: string) =>
   new Date(iso).toLocaleDateString('en-US', {
     day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+    month: 'short',
+    year: iso.slice(0, 4) === now.slice(0, 4) ? undefined : 'numeric',
+    // So that the prerendered page and the browser write the same day.
     timeZone: 'UTC',
   });
 

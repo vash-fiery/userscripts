@@ -35,7 +35,7 @@ Installed scripts update themselves from `main`.
 | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `scripts/`                   | The userscripts, published as written. Installed copies update from here, so files stay put. |
 | `templates/template.user.js` | The start of a new script.                                                                   |
-| `site/src/`, `index.html`    | The website: React, Tailwind CSS v4 and shadcn/ui.                                           |
+| `site/src/`, `index.html`    | The website: React, React Router and shadcn/ui.                                              |
 | `site/public/`               | The website's static files: screenshots, icon and Cloudflare's `_headers`.                   |
 | `site/worker.ts`             | The Cloudflare Worker, set up in `cloudflare.config.ts`.                                     |
 | `tools/`                     | What reads the scripts: Vite plugins, the version check and the README list.                 |
@@ -72,8 +72,11 @@ To add or change a script, follow [SKILLS.md](SKILLS.md).
 <https://vash-fiery.github.io/userscripts/>
 
 The site is built from the scripts themselves: their metadata blocks, their
-screenshots and their git history. Each page is written out as finished HTML,
-and React takes over once it loads.
+screenshots and their git history. It is a React app built with
+Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/): a small card for each
+script with its change as a diff, and a page for each with its metadata,
+versions and source. Every page is written out as finished HTML, so it can be
+read before the app loads.
 
 One build serves two hosts, under the same `/userscripts/` path:
 

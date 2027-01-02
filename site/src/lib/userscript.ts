@@ -14,6 +14,8 @@ export interface Userscript {
   requires: string[];
   lines: number;
   bytes: number;
+  /** The picture in link previews, if it isn't the first screenshot. */
+  card?: string;
   screenshots: Screenshot[];
   /** Newest first. Empty when the build had no git history. */
   versions: Version[];

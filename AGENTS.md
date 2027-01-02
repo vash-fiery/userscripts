@@ -46,22 +46,37 @@ CI runs each WebKit suite only when the change can affect it.
   plugin looks for its config and `index.html` in Vite's root, so both stay at
   the top of the repository.
 - The base path is set in `vite.config.ts`, and again for Cloudflare in
-  `cloudflare.config.ts`, `site/worker.ts` and `site/public/_headers`. In the
-  site, write links with `href()` from `site/src/lib/site.ts`.
-- There is no client-side router. Each page is an HTML file listed in
-  `site/src/prerender.tsx`, rendered at build time and hydrated in the browser,
-  so the first render can't read `window`, the clock or the time zone.
-- The site is dark only. Theme tokens are in `site/src/index.css`: `--primary`
-  is for the one main action, and `--success` means "runs here". Add shadcn/ui
-  components under `site/src/components/ui/` with `pnpm dlx shadcn add <name>`.
+  `cloudflare.config.ts`, `site/worker.ts` and `site/public/_headers`.
+- The site is one React app, with React Router. Every page is listed in
+  `site/src/lib/page.ts`, rendered to its own HTML file at build time and
+  hydrated in the browser, so the first render can't read `window`, the clock
+  or the time zone. Use `<Link to="/…">` between pages, and a plain `<a>` with
+  `href()` for files such as the scripts.
+- The site is dark only: small cards of shadcn/ui components (`radix-nova`
+  style) in the VashFX Ember theme: take colors from the tokens in
+  `site/src/index.css`, and don't add others. Text is 14px, headings and
+  fields included, code is 12px and badges are 11px: there are no other sizes. Versions,
+  site matches, permissions and dates are always in a `Badge`, wherever they
+  appear. Everything is
+  compact on phones too: buttons are 24px high, rows 24px, card headers 32px and
+  gaps 8px. Cards have no padding of their own: a `CardHeader` and the rows
+  inside have it. Parts have a slight bevel: the `raised`, `raised-card` and
+  `well` utilities. Add
+  components under `site/src/components/ui/` with
+  `pnpm dlx shadcn add <name>`, then bring them down to those sizes. Don't
+  enlarge anything for touch: the `tap-area` utility widens what a finger hits.
   They import `cn` from the npm package of that name, which shadcn publishes.
+- `site/src/index.css` holds the few parts of `shadcn/tailwind.css` that the
+  components use, because the `shadcn` package brings its whole CLI along. If
+  a new component uses a variant that isn't there, copy it over.
 - The Worker's Content-Security-Policy (`site/public/_headers`) allows nothing
   from other sites and no inline scripts.
 - Metadata blocks are parsed only by `tools/metadata.ts`, and match patterns
   only by `site/src/lib/match.ts`. The site, the tools and the tests share them.
 - The README's script list is generated. Don't edit it by hand.
-- Versions on the site come from git history, and are left out of a build
-  from a shallow clone.
+- Versions on the site come from git history. In CI, `tools/scripts.ts` fetches
+  the rest of a shallow clone, as Cloudflare's is; elsewhere such a build leaves
+  them out.
 - The PR triage labeler takes the type label from the PR title's
   conventional prefix or first verb ("Fix…", "Add…", "Remove…",
   "Document…"), so start titles with a verb. "Update…" counts as an

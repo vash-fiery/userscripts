@@ -21,6 +21,6 @@
     "tools",
     "site/worker.ts",
     "site/src/lib/userscript.ts",
-    "site/src/lib/page.ts"
+    "site/src/lib/page-file.ts"
   ]
 }
