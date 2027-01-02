@@ -1,7 +1,9 @@
 name: Update PRs
 
 # When main changes, merges it into the branch of every open pull request
-# that targets main, like the "Update branch" button.
+# that targets main, like the "Update branch" button. Pull requests that only
+# change Markdown are left alone: they gain little from it, and the files in the
+# merge commits would make Cloudflare build what it otherwise skips.
 
 on:
   push:
@@ -44,6 +46,16 @@ jobs:
               }
               let merge;
               try {
+                const files = await github.paginate(github.rest.pulls.listFiles, {
+                  owner, repo, pull_number: pr.number, per_page: 100,
+                });
+                const names = files.flatMap((f) =>
+                  [f.filename, f.previous_filename].filter(Boolean),
+                );
+                if (names.length && names.every((name) => name.endsWith('.md'))) {
+                  core.info(`${name}: skipped, it only changes Markdown`);
+                  continue;
+                }
                 merge = await github.rest.repos.merge({
                   owner, repo, base: pr.head.ref, head: 'main',
                   // [dependabot skip] lets Dependabot keep rebasing its own
