@@ -101,23 +101,26 @@ GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 | CI                 | pull requests, `main`         | Fixes formatting on the pull request, checks and builds everything, and tests in WebKit what the change can affect. On `main`, then deploys to GitHub Pages. |
 | CodeQL             | pull requests, `main`, weekly | Security analysis of the code and the workflows.                                                                                                             |
 | PR triage          | pull requests                 | Labels by title, files and branch, assigns someone, and removes Claude Code footers.                                                                         |
-| Update PRs         | `main`                        | Merges `main` into open pull requests and starts CI on them. Skips when `main` or the pull request only changed Markdown.                                    |
-| Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts.                                                              |
+| Update PRs         | `main`                        | Merges `main` into open pull requests, which starts their checks. Skips when `main` or the pull request only changed Markdown.                               |
+| Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts and merges of `main`. |
 | Claude Code        | `@claude` mentions            | Works on the issue or pull request when a person asks, as `claude[bot]`.                                                                                     |
 | Auto-fix           | CI or a review finishes       | Has Claude fix failed checks, review comments and conflicts with `main`, and pushes to the pull request. Skips drafts.                                       |
 
 - **Labels** come from the title's first verb or conventional prefix ("Fix…",
   `feat:`), and from `.github/labeler.yml`. They are only ever added, so labels
   set by hand stay.
-- **Forks and Dependabot** get a read-only token, so CI reports formatting
-  there instead of fixing it, and triage skips them.
+- **Forks and Dependabot**: CI reports formatting there instead of fixing it,
+  and triage skips them.
 - **Auto-fix** only acts on Claude Code Review's comments, not on anyone else's:
   mention `@claude` for those. It stops after three attempts in a row, leaves
   forks, `.github/` and dependencies alone, and never merges. To retry, run it
   from the Actions tab with the pull request's branch.
-- **Commits that a workflow pushes** get no checks by themselves: GitHub holds
-  those runs until someone approves them. CI, Update PRs and Auto-fix start CI
-  on the commits they push, so its results show without that.
+- **Commits that a workflow pushes**: CI, Update PRs and Auto-fix push with the
+  repository secret `FORMAT_TOKEN`, a fine-grained personal access token for
+  this repository with read and write access to **Contents**. GitHub holds the
+  checks on commits pushed with a workflow's own token until someone approves
+  them. Without the secret, that token is used and only CI runs. When the
+  token expires, these workflows fail until the secret is replaced.
 - **Dependabot** checks npm packages and actions weekly, with minor and patch
   updates grouped. `tsc` is TypeScript 7 (`@typescript/native`), while the
   `typescript` package stays on 6 for `typescript-eslint`.

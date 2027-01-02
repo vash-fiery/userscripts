@@ -9,7 +9,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Update PRs, Auto-fix and the job below start CI on the commits they push.
+  # For commits pushed without FORMAT_TOKEN, and to run CI by hand.
   workflow_dispatch:
     inputs:
       base:
@@ -34,9 +34,11 @@ env:
   # hand without one, and all zeros for a new branch.
   BASE: ${{ github.event.pull_request.base.sha || inputs.base || github.event.before }}
   HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-  # Whether `push-fixes` may push to the branch. Forks and Dependabot get a
-  # read-only token, so there the format check fails instead.
-  AUTOFIX: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' || inputs.fix && github.ref_name != 'main' }}
+  # Whether `push-fixes` may push to the branch. On forks and Dependabot's pull
+  # requests the format check fails instead: forks get a read-only token, and
+  # Dependabot stops updating a branch that someone else commits to.
+  AUTOFIX: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' || inputs.fix && github.ref_name != 'main' }}
+  FIX_COMMIT: Format with Prettier and ESLint
 
 jobs:
   # One job, because installing takes longer than any of the checks. Each check
@@ -63,6 +65,12 @@ jobs:
         id: fix
         if: env.AUTOFIX == 'true'
         run: |
+          # Pushing fixes starts CI again. Once is enough: if the tools can't
+          # agree on a file, this would otherwise never end.
+          if [ "$(git log -1 --format=%s)" = "$FIX_COMMIT" ]; then
+            echo 'This commit holds the fixes already.'
+            exit 0
+          fi
           # What can't be fixed is reported by the checks below.
           pnpm run lint:fix || true
           pnpm run readme || true
@@ -189,6 +197,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.HEAD }}
+          # GitHub holds the checks on commits pushed with the workflow's own
+          # token until someone approves them. FORMAT_TOKEN avoids that.
+          token: ${{ secrets.FORMAT_TOKEN || github.token }}
       - uses: actions/download-artifact@v8
         with:
           name: fixes
@@ -196,16 +207,25 @@ jobs:
       - name: Apply the patch and push
         env:
           GH_TOKEN: ${{ github.token }}
+          OWN_TOKEN: ${{ !secrets.FORMAT_TOKEN }}
           BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git apply --index "$RUNNER_TEMP/fixes/fixes.patch"
+          # The patch comes from a job that ran the branch's code, and
+          # FORMAT_TOKEN may be allowed to change workflows.
+          if ! git diff --cached --quiet HEAD -- .github; then
+            echo '::error::The fixes change .github. Run `pnpm run format` and push them yourself.'
+            exit 1
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Format with Prettier and ESLint'
+          git commit -m "$FIX_COMMIT"
           git push origin "HEAD:refs/heads/$BRANCH"
-          # Runs for a commit pushed with this token wait for someone to
-          # approve them, so start CI for it.
-          gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"
+          # The push starts CI, unless it used the workflow's own token or the
+          # branch may not have a pull request.
+          if [ "$OWN_TOKEN" = true ] || [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"
+          fi
 
   deploy:
     name: Deploy to GitHub Pages
