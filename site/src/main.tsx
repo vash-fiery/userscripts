@@ -1,15 +1,28 @@
-import '@fontsource-variable/recursive/mono.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
 
 import { App } from '@/app';
 import '@/index.css';
 
+// GitHub Pages also serves every page under its file name.
+const { pathname, search, hash } = window.location;
+const path = pathname.replace(/(\/index)?\.html$/, '');
+if (path !== pathname) {
+  const base = import.meta.env.BASE_URL;
+  history.replaceState(
+    null,
+    '',
+    (path.length < base.length ? base : path) + search + hash,
+  );
+}
+
 const root = document.getElementById('root')!;
-const path = window.location.pathname.slice(import.meta.env.BASE_URL.length);
 const app = (
   <StrictMode>
-    <App path={path} />
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <App />
+    </BrowserRouter>
   </StrictMode>
 );
 

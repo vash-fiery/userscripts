@@ -19,13 +19,9 @@ const read = (file: string) => readFileSync(join(SCRIPTS_DIR, file), 'utf8');
 const highlight = (file: string) =>
   codeToHtml(read(file).trimEnd(), {
     lang: 'javascript',
-    theme: 'rose-pine-moon',
-    // The page has its own background, and two colors need more contrast on it.
-    colorReplacements: {
-      '#232136': 'transparent',
-      '#6e6a86': '#aaa3c4',
-      '#3e8fb0': '#6cb6d6',
-    },
+    theme: 'github-dark-default',
+    // The card behind it has its own background.
+    colorReplacements: { '#0d1117': 'transparent' },
   });
 
 export default function userscripts(): Plugin {

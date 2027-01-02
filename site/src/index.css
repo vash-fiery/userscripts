@@ -1,44 +1,99 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui tokens, dark only: aubergine surfaces, warm white text, marigold
-   for the one thing to do, and mint for "this script runs here". */
+/* What the components in components/ui/ need from shadcn/tailwind.css, without
+   the shadcn package. */
+@custom-variant data-open {
+  &:where([data-state='open']) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state='closed']) {
+    @slot;
+  }
+}
+@custom-variant data-selected {
+  &:where([data-selected='true']) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-active {
+  &:where([data-state='active']),
+  &:where([data-active]:not([data-active='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation='horizontal']) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation='vertical']) {
+    @slot;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* shadcn/ui's zinc theme, as it ships. The site is dark only, so the dark
+   values are the only ones. */
 :root {
   color-scheme: dark;
-  --radius: 0.75rem;
-  --background: oklch(0.235 0.047 306);
-  --foreground: oklch(0.955 0.014 75);
-  --card: oklch(0.275 0.053 306);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.3 0.055 306);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.83 0.145 75);
-  --primary-foreground: oklch(0.24 0.05 60);
-  --secondary: oklch(0.34 0.06 306);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.3 0.055 306);
-  --muted-foreground: oklch(0.8 0.035 306);
-  --accent: oklch(0.37 0.065 306);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.72 0.17 22);
-  --success: oklch(0.86 0.12 168);
-  --border: oklch(0.4 0.06 306);
-  --input: oklch(0.58 0.07 306);
-  --ring: oklch(0.83 0.145 75);
+  --radius: 0.625rem;
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.92 0.004 286.32);
+  --sidebar-primary-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.552 0.016 285.938);
 }
 
 @theme inline {
-  /* One variable family for everything: its MONO axis turns the text face
-     into the code face. */
-  --font-sans: 'Recursive Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Recursive Variable', ui-monospace, Menlo, monospace;
-  --font-mono--font-variation-settings: 'MONO' 1;
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 4px);
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -54,23 +109,46 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height, auto);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height, auto);
+    }
+    to {
+      height: 0;
+    }
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background font-sans text-foreground antialiased;
+  html {
     /* Keeps Safari from enlarging text when the phone is turned. */
     -webkit-text-size-adjust: 100%;
   }
-  ::selection {
-    @apply bg-primary text-primary-foreground;
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }
 
@@ -86,7 +164,6 @@
     margin-right: 2ch;
     text-align: right;
     color: var(--muted-foreground);
-    opacity: 0.65;
   }
   & pre {
     width: max-content;
@@ -95,9 +172,11 @@
   }
 }
 
-/* Cross-fade between pages in browsers that can. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

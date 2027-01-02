@@ -70,15 +70,16 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 ## Change the website
 
 1. Run `pnpm run dev` and open <http://localhost:5173/userscripts/>.
-2. Use the theme tokens in `site/src/index.css` and the components in
-   `site/src/components/ui/` before adding new ones.
-3. Write links with `href()` from `site/src/lib/site.ts`. A new page also goes
-   in `site/src/app.tsx` and `site/src/prerender.tsx`.
+2. Build from the shadcn/ui components in `site/src/components/ui/` and the
+   theme tokens in `site/src/index.css`. Add a missing component with
+   `pnpm dlx shadcn add <name>`.
+3. A new page goes in `site/src/lib/page.ts` and `site/src/app.tsx`, and in
+   the sidebar (`site/src/components/app-sidebar.tsx`).
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
-   Tap targets are at least 44 pixels (`size="lg"` on a button), and inputs
-   have text of at least 16 pixels.
+   Tap targets are at least 44 pixels on a touch screen (`pointer-coarse:`),
+   and inputs have text of at least 16 pixels.
 6. Run `pnpm run check`, then `pnpm run test:site`. It fails on console errors,
    accessibility problems and pages wider than the screen.
 

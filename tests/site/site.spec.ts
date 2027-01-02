@@ -6,7 +6,7 @@ import { readUserscripts } from '../../tools/scripts.ts';
 const scripts = readUserscripts({ history: false });
 const runOn = (url: string) =>
   scripts.filter((script) => matchAddress(script, url)).length;
-const PAGES = ['', ...scripts.map((s) => `script/${s.slug}`)];
+const PAGES = ['', 'setup', ...scripts.map((s) => `script/${s.slug}`)];
 
 // A page that throws, breaks its Content-Security-Policy or doesn't match its
 // prerendered HTML says so in the console.
@@ -20,6 +20,13 @@ test.beforeEach(({ page }) => {
   });
 });
 
+async function expectToFit(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
 for (const path of PAGES) {
   test(`/${path} works, fits and is accessible`, async ({ page }) => {
     const response = await page.goto(path);
@@ -27,10 +34,7 @@ for (const path of PAGES) {
     await expect(page.locator('h1')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectToFit(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
     expect(problems.get(page)).toEqual([]);
@@ -41,7 +45,7 @@ for (const path of PAGES) {
     const page = await context.newPage();
     await page.goto(new URL(path, test.info().project.use.baseURL).href);
     await expect(page.getByRole('link', { name: /^Install/ })).toHaveCount(
-      path ? 1 : scripts.length,
+      path.startsWith('script/') ? 1 : scripts.length,
     );
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
@@ -79,12 +83,59 @@ test('the address bar shows which scripts run there', async ({ page }) => {
   );
 });
 
+test('links change the page without loading it again', async ({ page }) => {
+  const [script] = scripts;
+  await page.goto('');
+  await page.evaluate(() => Object.assign(window, { loadedOnce: true }));
+
+  await page.getByRole('link', { name: `Details of ${script.name}` }).tap();
+  await expect(page).toHaveURL(
+    new RegExp(`/userscripts/script/${script.slug}$`),
+  );
+  await expect(page).toHaveTitle(`${script.name}, a userscript`);
+  await expect(page.locator('h1')).toHaveText(script.name);
+
+  await page.getByRole('button', { name: 'Toggle Sidebar' }).first().tap();
+  const sidebar = page.getByRole('dialog', { name: 'Sidebar' });
+  await sidebar.getByRole('link', { name: 'Set up' }).tap();
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator('h1')).toHaveText('Set up Tampermonkey in Safari');
+
+  await page.goBack();
+  await expect(page.locator('h1')).toHaveText(script.name);
+  expect(await page.evaluate(() => 'loadedOnce' in window)).toBe(true);
+  expect(problems.get(page)).toEqual([]);
+});
+
+test('search finds scripts by name and by address', async ({ page }) => {
+  const [script] = scripts;
+  await page.goto('setup');
+  await page.getByRole('button', { name: 'Search' }).tap();
+  const search = page.getByRole('dialog', { name: 'Search' });
+  const box = search.getByRole('combobox');
+
+  await box.fill('greasyfork.org');
+  const count = runOn('https://greasyfork.org/');
+  await expect(search.getByText(/scripts? runs? on/)).toHaveText(
+    `${count} scripts run on greasyfork.org`,
+  );
+  await expect(search.getByRole('option')).toHaveCount(count);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+
+  await box.fill(script.name);
+  await search.getByRole('option', { name: script.name }).tap();
+  await expect(page.locator('h1')).toHaveText(script.name);
+  await expect(search).toBeHidden();
+});
+
 test('a script page shows its highlighted source', async ({ page }) => {
   const [script] = scripts;
   await page.goto(`script/${script.slug}`);
   await page.getByRole('tab', { name: 'Source' }).tap();
   const source = page.getByRole('region', { name: 'Source code' });
   await expect(source.locator('.line').first()).toHaveText('// ==UserScript==');
+  await expectToFit(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
 });

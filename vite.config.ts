@@ -15,6 +15,8 @@ const pages = (): UserConfig => ({
   base: '/userscripts/',
   publicDir: path('site/public'),
   plugins: [react(), userscripts()],
+  // React, the router and shadcn/ui's parts come to about 180 KB compressed.
+  build: { chunkSizeWarningLimit: 700 },
   resolve: { alias: { '@': path('site/src') } },
 });
 

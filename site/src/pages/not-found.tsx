@@ -1,31 +1,33 @@
+import { FileQuestionMark } from 'lucide-react';
+import { Link } from 'react-router';
+
 import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
-import { href } from '@/lib/site';
 
 export function NotFoundPage() {
   return (
-    <Empty className="mt-16">
+    <Empty className="border">
       <EmptyHeader>
-        <EmptyTitle
-          role="heading"
-          aria-level={1}
-          className="text-3xl font-extrabold"
-        >
-          There’s no page at this address
+        <EmptyMedia variant="icon">
+          <FileQuestionMark />
+        </EmptyMedia>
+        <EmptyTitle className="text-lg">
+          <h1>There’s no page at this address</h1>
         </EmptyTitle>
         <EmptyDescription>
           The link may be mistyped, or the script may have been removed.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button size="lg" asChild>
-          <a href={href()}>See all scripts</a>
+        <Button asChild>
+          <Link to="/">See all scripts</Link>
         </Button>
       </EmptyContent>
     </Empty>

@@ -46,15 +46,21 @@ CI runs each WebKit suite only when the change can affect it.
   plugin looks for its config and `index.html` in Vite's root, so both stay at
   the top of the repository.
 - The base path is set in `vite.config.ts`, and again for Cloudflare in
-  `cloudflare.config.ts`, `site/worker.ts` and `site/public/_headers`. In the
-  site, write links with `href()` from `site/src/lib/site.ts`.
-- There is no client-side router. Each page is an HTML file listed in
-  `site/src/prerender.tsx`, rendered at build time and hydrated in the browser,
-  so the first render can't read `window`, the clock or the time zone.
-- The site is dark only. Theme tokens are in `site/src/index.css`: `--primary`
-  is for the one main action, and `--success` means "runs here". Add shadcn/ui
-  components under `site/src/components/ui/` with `pnpm dlx shadcn add <name>`.
+  `cloudflare.config.ts`, `site/worker.ts` and `site/public/_headers`.
+- The site is one React app, with React Router. Every page is listed in
+  `site/src/lib/page.ts`, rendered to its own HTML file at build time and
+  hydrated in the browser, so the first render can't read `window`, the clock
+  or the time zone. Use `<Link to="/…">` between pages, and a plain `<a>` with
+  `href()` for files such as the scripts.
+- The site looks like shadcn/ui on purpose: its components (`radix-nova`
+  style), its zinc theme, and dark only. Don't add colors of its own. Add
+  components under `site/src/components/ui/` with
+  `pnpm dlx shadcn add <name>`, which writes them for a mouse: give touch
+  screens 44-pixel targets with `pointer-coarse:` classes, as the others have.
   They import `cn` from the npm package of that name, which shadcn publishes.
+- `site/src/index.css` holds the few parts of `shadcn/tailwind.css` that the
+  components use, because the `shadcn` package brings its whole CLI along. If
+  a new component uses a variant that isn't there, copy it over.
 - The Worker's Content-Security-Policy (`site/public/_headers`) allows nothing
   from other sites and no inline scripts.
 - Metadata blocks are parsed only by `tools/metadata.ts`, and match patterns

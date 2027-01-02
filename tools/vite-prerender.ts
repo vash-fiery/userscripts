@@ -3,7 +3,7 @@
 // loads. React then takes over the same markup (site/src/main.tsx).
 
 import { createServer, type Plugin, type UserConfig } from 'vite';
-import type { Page } from '../site/src/lib/page.ts';
+import type { PageFile } from '../site/src/lib/page-file.ts';
 
 const escapeHtml = (text: string) =>
   text
@@ -27,7 +27,7 @@ export default function prerender(config: UserConfig): Plugin {
         }
         const html = String(template.source);
         const font = Object.keys(bundle).find((file) =>
-          /recursive-latin-mono-normal-[^/]+\.woff2$/.test(file),
+          /geist-latin-wght-normal-[^/]+\.woff2$/.test(file),
         );
 
         const server = await createServer({
@@ -41,7 +41,7 @@ export default function prerender(config: UserConfig): Plugin {
         try {
           const { pages } = (await server.ssrLoadModule(
             '/site/src/prerender.tsx',
-          )) as { pages: () => Page[] };
+          )) as { pages: () => PageFile[] };
           for (const page of pages()) {
             const tag = (attribute: string, name: string, content: string) =>
               `<meta ${attribute}="${name}" content="${escapeHtml(content)}" />`;
