@@ -16,14 +16,6 @@ on:
   workflow_run:
     workflows: [CI, Claude Code Review]
     types: [completed]
-  # Update PRs starts this for a pull request that conflicts with main. Started
-  # by hand, it also ignores the limit on attempts.
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Number of the pull request to fix
-        required: true
-        type: number
 
 permissions: {}
 
