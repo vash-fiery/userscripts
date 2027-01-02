@@ -109,7 +109,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
    `claude-code-review.yml`, so check that change on the next one.
 7. `auto-fix.yml` runs from `main`, so a change to it only takes effect once
    merged. Keep its jobs apart: the one with the Claude token can't push or run
-   commands, and the one that can push runs nothing from the branch.
+   commands, and no job may run the branch's code.
 8. Update the README's Workflows section.
 
 ## Open a pull request

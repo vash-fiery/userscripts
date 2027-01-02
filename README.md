@@ -114,7 +114,7 @@ GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 - **Auto-fix** only acts on Claude Code Review's comments, not on anyone else's:
   mention `@claude` for those. It stops after three attempts in a row, leaves
   forks, `.github/` and dependencies alone, and never merges. To retry, run it
-  from the Actions tab with the pull request's number.
+  from the Actions tab with the pull request's branch.
 - **Commits that a workflow pushes** get no checks by themselves: GitHub holds
   those runs until someone approves them. CI, Update PRs and Auto-fix start CI
   on the commits they push, so its results show without that.

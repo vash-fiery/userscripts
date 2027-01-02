@@ -9,12 +9,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Update PRs and the job below start CI on the commits they push.
+  # Update PRs, Auto-fix and the job below start CI on the commits they push.
   workflow_dispatch:
     inputs:
       base:
         description: Commit to compare with. Empty runs every check.
         required: false
+      fix:
+        description: Also push formatting fixes to the branch
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +36,7 @@ env:
   HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
   # Whether `push-fixes` may push to the branch. Forks and Dependabot get a
   # read-only token, so there the format check fails instead.
-  AUTOFIX: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+  AUTOFIX: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' || inputs.fix && github.ref_name != 'main' }}
 
 jobs:
   # One job, because installing takes longer than any of the checks. Each check
@@ -192,7 +196,7 @@ jobs:
       - name: Apply the patch and push
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git apply --index "$RUNNER_TEMP/fixes/fixes.patch"
           git config user.name 'github-actions[bot]'
