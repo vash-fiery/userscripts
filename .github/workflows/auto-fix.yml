@@ -9,20 +9,29 @@ name: Auto-fix
 #   find  looks for something to fix, without running anything
 #   fix   Claude edits files; it has the Claude token, but can't run commands
 #         or push
-#   tidy  formats the result, which runs the branch's own code, without secrets
 #   push  can push, but runs nothing from the branch
+# None of them may run the branch's code: this workflow runs on main, so that
+# code could reach the deploy through the cache. CI formats and checks the fix,
+# on the branch itself.
 
 on:
   workflow_run:
     workflows: [CI, Claude Code Review]
     types: [completed]
+  # Update PRs starts this for a pull request that conflicts with main. Started
+  # by hand, it also ignores the limits on attempts.
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch of the pull request to fix
+        required: true
 
 permissions: {}
 
 # Each run looks at the pull request afresh, so of the runs that queue up
 # meanwhile only the newest is needed.
 concurrency:
-  group: auto-fix-${{ inputs.pr || github.event.workflow_run.head_branch }}
+  group: auto-fix-${{ inputs.branch || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
@@ -41,6 +50,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      statuses: read
     outputs:
       task: ${{ steps.find.outputs.task }}
       pr: ${{ steps.find.outputs.pr }}
@@ -57,18 +67,16 @@ jobs:
             const MAX_ATTEMPTS = 3;
             const { owner, repo } = context.repo;
             const trigger = context.payload.workflow_run;
+            const byHand = !trigger && !context.actor.endsWith('[bot]');
             const stop = (why) => core.notice(`Nothing to fix: ${why}`);
 
             // --- The pull request ---------------------------------------
-            let number = Number(context.payload.inputs?.pr);
-            if (trigger) {
-              const { data } = await github.rest.pulls.list({
-                owner, repo, state: 'open', base: 'main',
-                head: `${owner}:${trigger.head_branch}`,
-              });
-              if (!data.length) return stop('the branch has no open pull request');
-              number = data[0].number;
-            }
+            const branch = trigger?.head_branch ?? context.payload.inputs.branch;
+            const { data: pulls } = await github.rest.pulls.list({
+              owner, repo, state: 'open', base: 'main', head: `${owner}:${branch}`,
+            });
+            if (!pulls.length) return stop('the branch has no open pull request');
+            const { number } = pulls[0];
             let pr;
             // GitHub works out whether it can be merged when first asked.
             for (let tries = 0; tries < 5; tries++) {
@@ -77,12 +85,6 @@ jobs:
               }));
               if (pr.mergeable !== null) break;
               await new Promise((resolve) => setTimeout(resolve, 3000));
-            }
-            if (pr.state !== 'open' || pr.base.ref !== 'main') {
-              return stop('it is closed, or not for main');
-            }
-            if (pr.head.repo?.full_name !== `${owner}/${repo}`) {
-              return stop('its branch is in a fork');
             }
             if (pr.draft) return stop('it is a draft');
             if (trigger && trigger.head_sha !== pr.head.sha) {
@@ -110,12 +112,18 @@ jobs:
               if (pr.user.login === 'dependabot[bot]') {
                 return stop('Dependabot resolves its own conflicts');
               }
+              // The give-up job leaves this on a commit it couldn't merge.
+              const { data: { statuses } } = await github.rest.repos
+                .getCombinedStatusForRef({ owner, repo, ref: pr.head.sha });
+              if (!byHand && statuses.some((s) => s.context === 'Auto-fix')) {
+                return stop('its conflicts were tried before');
+              }
               return found('conflicts');
             }
 
             // Attempts since anyone else last pushed. Formatting and merges of
             // main don't count as that.
-            if (trigger) {
+            if (!byHand) {
               const commits = await github.paginate(github.rest.pulls.listCommits, {
                 owner, repo, pull_number: number, per_page: 100,
               });
@@ -327,45 +335,18 @@ jobs:
           path: ${{ runner.temp }}/fix.patch
           retention-days: 1
 
-  tidy:
-    name: Format the fix
-    needs: [find, fix]
-    if: needs.fix.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.find.outputs.head }}
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: fix
-          path: ${{ runner.temp }}/fix
-      - run: git apply --index "$RUNNER_TEMP/fix/fix.patch"
-      - name: Prepare tidy patch without executing branch code
-        run: |
-          git add --all
-          git diff --cached --binary HEAD > "$RUNNER_TEMP/tidy.patch"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tidy
-          path: ${{ runner.temp }}/tidy.patch
-          retention-days: 1
-
   # This job can push: don't run anything from the branch here.
   push:
     name: Push the fix
-    needs: [find, fix, tidy]
-    if: ${{ !cancelled() && needs.fix.result == 'success' && needs.tidy.result != 'failure' }}
+    needs: [find, fix]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
       contents: write
       pull-requests: write
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
     steps:
       - uses: actions/checkout@v7
         if: needs.fix.outputs.changed == 'true'
@@ -375,9 +356,10 @@ jobs:
       - uses: actions/download-artifact@v8
         if: needs.fix.outputs.changed == 'true'
         with:
-          name: tidy
-          path: ${{ runner.temp }}/tidy
+          name: fix
+          path: ${{ runner.temp }}/fix
       - name: Commit and push
+        id: push
         if: needs.fix.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -386,7 +368,7 @@ jobs:
           MAIN: ${{ needs.find.outputs.main }}
           RESULT: ${{ needs.fix.outputs.result }}
         run: |
-          git apply --index "$RUNNER_TEMP/tidy/tidy.patch"
+          git apply --index "$RUNNER_TEMP/fix/fix.patch"
 
           # What the workflow and Claude settings should look like: as on the
           # branch or, when merging main, as git merged them.
@@ -408,7 +390,7 @@ jobs:
           # The find job counts attempts by the start of this message.
           {
             printf 'Auto-fix %s\n\n' "$TASK"
-            jq -r .summary <<< "$RESULT" | fold -s -w 72
+            jq -r .summary <<< "$RESULT" | fmt -w 72
           } > "$RUNNER_TEMP/message"
           git config user.name 'claude[bot]'
           git config user.email '209825114+claude[bot]@users.noreply.github.com'
@@ -416,9 +398,11 @@ jobs:
           # Refused if the branch has moved on since. Its new commits get their
           # own run.
           git push origin "$commit:refs/heads/$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
           # Runs for a commit pushed with this token wait for someone to
-          # approve them, so start CI for it.
-          gh workflow run ci.yml --ref "$BRANCH" -f base="$MAIN"
+          # approve them, so start CI for it. Claude can't run Prettier, so CI
+          # formats the fix too.
+          gh workflow run ci.yml --ref "$BRANCH" -f base="$MAIN" -f fix=true
       - name: Mark the review comments
         if: needs.find.outputs.comments != '[]'
         uses: actions/github-script@v9
@@ -450,3 +434,26 @@ jobs:
                 core.warning(`A review comment wasn't marked: ${error.message}`);
               }
             }
+
+  # Otherwise every push to main would have Claude try the same conflict again.
+  # The status goes with the commit, so a new push gets a new try.
+  give-up:
+    name: Leave the conflicts to a person
+    needs: [find, fix, push]
+    if: ${{ !cancelled() && needs.find.outputs.task == 'conflicts' && needs.push.outputs.pushed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          HEAD: ${{ needs.find.outputs.head }}
+        with:
+          script: |
+            await github.rest.repos.createCommitStatus({
+              ...context.repo, sha: process.env.HEAD, state: 'failure',
+              context: 'Auto-fix',
+              description: 'Conflicts with main need resolving by hand',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });

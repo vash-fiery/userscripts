@@ -73,7 +73,7 @@ jobs:
                   if (pr.user?.login !== 'dependabot[bot]') {
                     await github.rest.actions.createWorkflowDispatch({
                       owner, repo, workflow_id: 'auto-fix.yml', ref: 'main',
-                      inputs: { pr: String(pr.number) },
+                      inputs: { branch: pr.head.ref },
                     }).catch((error) => {
                       core.error(`${name}: Auto-fix didn't start: ${error.message}`);
                       failed.push(name);
