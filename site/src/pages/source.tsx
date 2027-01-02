@@ -32,8 +32,8 @@ export function SourcePage({ script }: { script: Userscript }) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/85 px-5 py-3 backdrop-blur-xl">
-        <h1 className="min-w-0 truncate">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-card/90 bevel px-5 py-3 backdrop-blur-xl">
+        <h1 className="min-w-0 truncate font-semibold">
           <Link
             to={`/${pagePath(script)}`}
             className="underline-offset-4 hover:underline pointer-coarse:py-2"

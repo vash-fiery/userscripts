@@ -84,6 +84,22 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.552 0.016 285.938);
+
+  /* The edges of a bevel: light falls from above. */
+  --bevel-light: oklch(1 0 0 / 9%);
+  --bevel-shade: oklch(0 0 0 / 50%);
+}
+
+/* No text on the site is larger than 15px. Headings stand out by weight and
+   color, and Tailwind's larger sizes don't exist here. */
+@theme {
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 0.9375rem;
+  --text-base--line-height: calc(1.375 / 0.9375);
 }
 
 @theme inline {
@@ -125,8 +141,42 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-background font-sans text-base text-foreground antialiased;
   }
+}
+
+/* A slight bevel. Raised parts catch light on top; recessed ones, such as
+   fields, catch it below. Both keep the focus ring, which Tailwind also draws
+   with box-shadow. */
+@utility bevel {
+  --tw-shadow:
+    inset 0 1px 0 var(--bevel-light), inset 0 -1px 0 var(--bevel-shade),
+    0 1px 1px oklch(0 0 0 / 50%), 0 4px 10px -2px oklch(0 0 0 / 55%);
+  background-image: linear-gradient(
+    oklch(1 0 0 / 5%),
+    oklch(1 0 0 / 1%) 40%,
+    oklch(0 0 0 / 7%)
+  );
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+}
+@utility bevel-in {
+  --tw-shadow:
+    inset 0 2px 3px oklch(0 0 0 / 50%), inset 0 -1px 0 oklch(1 0 0 / 5%),
+    0 1px 0 oklch(1 0 0 / 5%);
+  background-image: none;
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+}
+/* The same edges for parts in the light primary color. */
+@utility bevel-bright {
+  --bevel-light: oklch(1 0 0);
+  --bevel-shade: oklch(0 0 0 / 22%);
+}
+@utility panel {
+  @apply rounded-2xl border bg-card bevel text-card-foreground;
 }
 
 /* A script's source, highlighted at build time (tools/vite-userscripts.ts).

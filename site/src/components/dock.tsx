@@ -18,7 +18,7 @@ export function Dock() {
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 gap-0.5 rounded-3xl border bg-popover/85 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 gap-0.5 rounded-3xl border bg-popover/85 bevel p-1.5 backdrop-blur-xl"
     >
       {LINKS.map(({ to, label, icon: Icon }) => (
         <NavLink
@@ -26,7 +26,7 @@ export function Dock() {
           to={to}
           end
           className={({ isActive }) =>
-            cn(item, isActive && 'bg-accent text-accent-foreground')
+            cn(item, isActive && 'bg-background/60 bevel-in text-foreground')
           }
         >
           <Icon aria-hidden />

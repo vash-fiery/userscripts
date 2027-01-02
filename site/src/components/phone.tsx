@@ -27,32 +27,34 @@ export function Phone({
       role="img"
       aria-label={`${site} in Safari with ${name} ${on ? 'on' : 'off'}`}
       className={cn(
-        'relative overflow-hidden rounded-[2.25rem] border-[6px] border-secondary bg-card ring-1 ring-foreground/20',
+        'rounded-[2.25rem] border bg-secondary bevel p-1.5',
         className,
       )}
       {...props}
     >
-      {preview ? (
-        <>
-          <img src={href(preview.off)} alt="" className={image} />
-          {/* The page with the script wipes over the one without. */}
-          <img
-            src={href(preview.on)}
-            alt=""
-            style={{ transitionDelay: `${delay}ms` }}
-            className={cn(
-              image,
-              'transition-[clip-path] duration-700 ease-in-out',
-              on ? '[clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]',
-            )}
-          />
-        </>
-      ) : (
-        still && <img src={href(still)} alt="" className={image} />
-      )}
-      <span className="absolute inset-x-3 bottom-3 truncate rounded-full border bg-background/85 px-3 py-1.5 text-center text-xs text-foreground backdrop-blur-md">
-        {site}
-      </span>
+      <div className="relative size-full overflow-hidden rounded-[calc(2.25rem-7px)] bg-card">
+        {preview ? (
+          <>
+            <img src={href(preview.off)} alt="" className={image} />
+            {/* The page with the script wipes over the one without. */}
+            <img
+              src={href(preview.on)}
+              alt=""
+              style={{ transitionDelay: `${delay}ms` }}
+              className={cn(
+                image,
+                'transition-[clip-path] duration-700 ease-in-out',
+                on ? '[clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]',
+              )}
+            />
+          </>
+        ) : (
+          still && <img src={href(still)} alt="" className={image} />
+        )}
+        <span className="absolute inset-x-3 bottom-3 truncate rounded-full border bg-background/85 bevel px-3 py-1.5 text-center text-xs text-foreground backdrop-blur-md">
+          {site}
+        </span>
+      </div>
     </div>
   );
 }

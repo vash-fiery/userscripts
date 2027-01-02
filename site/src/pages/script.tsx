@@ -32,16 +32,14 @@ const link =
 /** One script: two phones to compare, its label, its pictures, its past. */
 export function ScriptPage({ script }: { script: Userscript }) {
   return (
-    <article className="mx-auto w-full max-w-6xl px-5 pt-8 md:px-10 md:pt-14">
-      <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
-        <header>
-          <h1 className="text-4xl leading-[1.02] font-semibold tracking-tighter text-balance md:text-6xl">
-            {script.name}
-          </h1>
-          <p className="mt-5 max-w-[46ch] text-pretty text-muted-foreground md:text-lg">
+    <article className="mx-auto w-full max-w-6xl px-5 pt-5 md:px-10 md:pt-10">
+      <div className="grid items-start gap-5 lg:grid-cols-[30rem_1fr] lg:grid-rows-[auto_1fr] lg:gap-8">
+        <header className="panel p-5 lg:col-start-2">
+          <h1 className="font-semibold text-balance">{script.name}</h1>
+          <p className="mt-1.5 max-w-[60ch] text-sm text-pretty text-muted-foreground">
             {script.description}
           </p>
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <InstallButton script={script} size="lg" />
             <Button
               size="lg"
@@ -54,24 +52,24 @@ export function ScriptPage({ script }: { script: Userscript }) {
           </div>
         </header>
         {script.preview && (
-          <div className="grid grid-cols-2 gap-3 sm:mx-auto sm:w-[32rem] sm:gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:mx-auto sm:w-[30rem] sm:gap-6 lg:sticky lg:top-10 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             {[false, true].map((on) => (
               <figure key={String(on)}>
                 <Phone
                   script={script}
                   on={on}
-                  className="aspect-[4/7] w-full rounded-[1.75rem] sm:rounded-[2.25rem]"
+                  className="aspect-[4/7] w-full"
                 />
-                <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                <figcaption className="mt-3 text-center text-xs text-muted-foreground">
                   {on ? 'Script on' : 'Script off'}
                 </figcaption>
               </figure>
             ))}
           </div>
         )}
+        <Label script={script} />
       </div>
 
-      <Label script={script} />
       <Pictures script={script} />
       <Past script={script} />
     </article>
@@ -135,23 +133,25 @@ function Label({ script }: { script: Userscript }) {
     ['License', script.license],
   );
   return (
-    <Table className="mt-16 text-base md:mt-24">
-      <TableBody className="border-y">
-        {rows.map(([term, value]) => (
-          <TableRow key={term} className="hover:bg-transparent">
-            <TableHead
-              scope="row"
-              className="w-28 py-4 pl-0 align-top font-normal text-muted-foreground md:w-64"
-            >
-              {term}
-            </TableHead>
-            <TableCell className="py-4 pr-0 align-top whitespace-normal">
-              {value}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="panel px-5 py-1 lg:col-start-2">
+      <Table>
+        <TableBody>
+          {rows.map(([term, value]) => (
+            <TableRow key={term} className="hover:bg-transparent">
+              <TableHead
+                scope="row"
+                className="w-24 py-3.5 pl-0 align-top font-normal text-muted-foreground md:w-32"
+              >
+                {term}
+              </TableHead>
+              <TableCell className="py-3.5 pr-0 align-top whitespace-normal">
+                {value}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
@@ -169,19 +169,19 @@ function Pictures({ script }: { script: Userscript }) {
   return (
     <section
       aria-label="On a wider screen"
-      className="mt-16 grid gap-4 md:mt-24 md:grid-cols-2"
+      className="mt-5 grid gap-5 md:grid-cols-2 lg:mt-8 lg:gap-8"
     >
       {wide.map(({ src, caption, width, height }) => (
-        <figure key={src} className="md:only:col-span-2">
+        <figure key={src} className="panel p-2 md:only:col-span-2">
           <img
             src={href(src)}
             alt=""
             width={width}
             height={height}
             loading="lazy"
-            className="w-full rounded-2xl ring-1 ring-foreground/10"
+            className="w-full rounded-[0.6rem]"
           />
-          <figcaption className="mt-3 text-sm text-muted-foreground">
+          <figcaption className="px-2 pt-2.5 pb-1 text-xs text-muted-foreground">
             {caption}
           </figcaption>
         </figure>
@@ -197,11 +197,9 @@ function Past({ script }: { script: Userscript }) {
   const { versions } = script;
   if (versions.length === 0) return null;
   return (
-    <section className="mt-16 md:mt-24">
-      <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-        What changed
-      </h2>
-      <ol className="mt-6 grid gap-8">
+    <section className="mt-5 panel p-5 lg:mt-8">
+      <h2 className="font-semibold">What changed</h2>
+      <ol className="mt-4 grid gap-5 text-sm">
         {(all ? versions : versions.slice(0, RECENT)).map(
           ({ version, date, changes }) => (
             <li
@@ -212,7 +210,7 @@ function Past({ script }: { script: Userscript }) {
                 <span className="font-medium">{version}</span>
                 <time
                   dateTime={date}
-                  className="ml-3 text-sm text-muted-foreground"
+                  className="ml-3 text-xs text-muted-foreground"
                 >
                   {formatDate(date)}
                 </time>
@@ -236,7 +234,7 @@ function Past({ script }: { script: Userscript }) {
       {!all && versions.length > RECENT && (
         <Button
           variant="secondary"
-          className="mt-8"
+          className="mt-5"
           onClick={() => setAll(true)}
         >
           Show {versions.length - RECENT} older

@@ -47,7 +47,7 @@ export const PAGES: Page[] = [
       path: pagePath(script),
       title: `${script.name}, a userscript`,
       description: script.description,
-      image: script.screenshots[0]?.src,
+      image: script.card ?? script.screenshots[0]?.src,
     },
     {
       path: sourcePath(script),

@@ -59,7 +59,7 @@ function versions(path: string): Version[] {
 }
 
 const IMAGE = /\.(png|jpe?g|webp|gif|avif)$/i;
-const PREVIEW = /^(off|on)\.[^.]+$/;
+const NAMED = /^(off|on|card)\.[^.]+$/;
 
 function images(slug: string) {
   const dir = join(SCREENSHOTS_DIR, slug);
@@ -81,11 +81,17 @@ function preview(slug: string): Userscript['preview'] {
   };
 }
 
+// card.webp: the picture in link previews, if it isn't the first screenshot.
+function card(slug: string) {
+  const file = images(slug).find((name) => name.startsWith('card.'));
+  return file && `screenshots/${slug}/${file}`;
+}
+
 // The other images in site/public/screenshots/<slug>/, in file-name order. The file
 // name is the caption: 01-settings-menu.webp shows as "Settings menu".
 function screenshots(slug: string): Screenshot[] {
   return images(slug)
-    .filter((file) => !PREVIEW.test(file))
+    .filter((file) => !NAMED.test(file))
     .map((file) => {
       const words = file
         .replace(/\.[^.]+$/, '')
@@ -133,6 +139,7 @@ export function readUserscripts({ history = true } = {}): Userscript[] {
       lines: source.trimEnd().split('\n').length,
       bytes: Buffer.byteLength(source),
       preview: preview(slug),
+      card: card(slug),
       screenshots: screenshots(slug),
       versions: withHistory ? versions(`scripts/${file}`) : [],
     };

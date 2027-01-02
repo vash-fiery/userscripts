@@ -79,8 +79,9 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
-   Tap targets are at least 44 pixels on a touch screen (`pointer-coarse:`),
-   and inputs have text of at least 16 pixels.
+   Tap targets are at least 44 pixels on a touch screen (`pointer-coarse:`).
+   Text is at most 15 pixels. Use `Input` for fields: it keeps Safari from
+   zooming in on them without going over that.
 6. Run `pnpm run check`, then `pnpm run test:site`. It fails on console errors,
    accessibility problems and pages wider than the screen.
 
@@ -96,6 +97,7 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 3. Name the others in the order to show them. The file name is the caption:
    `01-settings-menu.webp` shows as "Settings menu". The first one is also the
    script's picture in link previews. Its page shows only the landscape ones.
+   For another picture in link previews, add `card.webp`.
 4. Prefer WebP: it is about half the size of PNG here.
 5. Check the home page and the script's page at `/script/<name>` with `pnpm run dev`.
 

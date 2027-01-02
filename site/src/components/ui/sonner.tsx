@@ -27,6 +27,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--border-radius': 'var(--radius)',
         } as React.CSSProperties
       }
+      toastOptions={{ className: 'bevel!' }}
       {...props}
     />
   );

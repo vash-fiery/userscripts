@@ -16,6 +16,8 @@ export interface Userscript {
   bytes: number;
   /** The same iPhone screen with the script off and on. */
   preview?: { off: string; on: string };
+  /** The picture in link previews, if it isn't the first screenshot. */
+  card?: string;
   screenshots: Screenshot[];
   /** Newest first. Empty when the build had no git history. */
   versions: Version[];

@@ -53,7 +53,10 @@ CI runs each WebKit suite only when the change can affect it.
   or the time zone. Use `<Link to="/…">` between pages, and a plain `<a>` with
   `href()` for files such as the scripts.
 - The site looks like shadcn/ui on purpose: its components (`radix-nova`
-  style), its zinc theme, and dark only. Don't add colors of its own. Add
+  style), its zinc theme, and dark only. Don't add colors of its own. No text
+  is larger than 15px (`site/src/index.css` has no larger sizes), and
+  buttons, fields and panels have a slight bevel: the `bevel`, `bevel-in` and
+  `panel` utilities there. Add
   components under `site/src/components/ui/` with
   `pnpm dlx shadcn add <name>`, which writes them for a mouse: give touch
   screens 44-pixel targets with `pointer-coarse:` classes, as the others have.

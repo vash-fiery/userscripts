@@ -34,7 +34,7 @@ const STEPS: { id: string; title: string; body: React.ReactNode }[] = [
       <>
         <p>Turn it on there, and allow it on all websites.</p>
         {/* The rows to tap, as they follow each other in Settings. */}
-        <ol className="divide-y overflow-hidden rounded-xl bg-card text-foreground">
+        <ol className="divide-y rounded-xl bg-background bevel-in text-foreground">
           {['Apps', 'Safari', 'Extensions', 'Tampermonkey'].map((row) => (
             <li
               key={row}
@@ -112,31 +112,31 @@ export function SetupPage() {
   const count = STEPS.filter((step) => done.includes(step.id)).length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 md:px-10 md:pt-14">
-      <div className="flex items-end justify-between gap-6">
-        <h1 className="text-4xl leading-[1.02] font-semibold tracking-tighter text-balance md:text-6xl">
-          Get Safari ready
-        </h1>
-        <p
-          className="shrink-0 text-muted-foreground tabular-nums"
-          aria-live="polite"
-        >
-          {count} of {STEPS.length} done
-        </p>
+    <div className="mx-auto w-full max-w-6xl px-5 pt-5 md:px-10 md:pt-10">
+      <div className="panel px-5 py-4">
+        <div className="flex items-baseline justify-between gap-6">
+          <h1 className="font-semibold">Get Safari ready</h1>
+          <p
+            className="shrink-0 text-sm text-muted-foreground tabular-nums"
+            aria-live="polite"
+          >
+            {count} of {STEPS.length} done
+          </p>
+        </div>
+        <Progress
+          value={(count / STEPS.length) * 100}
+          aria-label="Steps done"
+          className="mt-3 h-2"
+        />
       </div>
-      <Progress
-        value={(count / STEPS.length) * 100}
-        aria-label="Steps done"
-        className="mt-6 h-1.5"
-      />
 
-      <ol className="mt-10 grid gap-12 lg:grid-cols-3 lg:gap-14">
+      <ol className="mt-5 grid gap-5 lg:grid-cols-3">
         {STEPS.map(({ id, title, body }) => {
           const ticked = done.includes(id);
           return (
-            <li key={id}>
+            <li key={id} className="panel p-5">
               <h2>
-                <label className="flex cursor-pointer items-center gap-3 text-xl font-medium tracking-tight">
+                <label className="flex cursor-pointer items-center gap-3 font-medium">
                   <Checkbox
                     checked={ticked}
                     onCheckedChange={(checked) => setDone(id, checked === true)}
@@ -147,7 +147,7 @@ export function SetupPage() {
               </h2>
               <div
                 className={cn(
-                  'mt-4 grid gap-4 text-pretty text-muted-foreground',
+                  'mt-3 grid gap-4 text-sm text-pretty text-muted-foreground',
                   ticked && 'max-lg:hidden',
                 )}
               >
@@ -158,11 +158,9 @@ export function SetupPage() {
         })}
       </ol>
 
-      <section className="mt-20 md:mt-28">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Not working?
-        </h2>
-        <dl className="mt-6 grid gap-x-14 gap-y-8 sm:grid-cols-2">
+      <section className="mt-5 panel p-5">
+        <h2 className="font-semibold">Not working?</h2>
+        <dl className="mt-4 grid gap-x-14 gap-y-5 text-sm sm:grid-cols-2">
           {PROBLEMS.map(({ title, fix }) => (
             <div key={title}>
               <dt className="font-medium">{title}</dt>
@@ -173,7 +171,7 @@ export function SetupPage() {
           ))}
         </dl>
       </section>
-      <p className="mt-20 text-sm text-pretty text-muted-foreground">
+      <p className="mt-6 px-5 text-xs text-pretty text-muted-foreground">
         Made by Vash Fiery. The repository is under{' '}
         <a
           href={`${REPO}/blob/main/LICENSE`}

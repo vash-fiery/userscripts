@@ -28,9 +28,9 @@ export function HomePage() {
   };
 
   return (
-    <div className="my-auto flex flex-col gap-6 pt-6 md:gap-10 md:pt-10">
-      <header className="flex items-center justify-between gap-5 px-5 md:justify-center md:gap-8">
-        <h1 className="text-[2rem] leading-[1.02] font-semibold tracking-tighter text-balance md:text-6xl">
+    <div className="my-auto flex flex-col gap-5 pt-5 md:gap-8">
+      <header className="mx-auto flex items-center gap-3 panel rounded-full py-2 pr-3 pl-5">
+        <h1 className="font-semibold">
           Safari with scripts {/* As wide as “off”, so the switch stays put. */}
           <span className="inline-block w-[1.5em]">{anyOn ? 'on' : 'off'}</span>
         </h1>
@@ -43,7 +43,7 @@ export function HomePage() {
       </header>
 
       {/* `relative` keeps the hidden link text inside the scroller. */}
-      <ul className="relative no-scrollbar flex snap-x snap-mandatory justify-center-safe gap-5 overflow-x-auto scroll-smooth px-[max(1.25rem,calc(50%-8.25rem))] py-1 md:gap-12 md:px-10">
+      <ul className="relative no-scrollbar flex snap-x snap-mandatory justify-center-safe gap-5 overflow-x-auto scroll-smooth px-[max(1.25rem,calc(50%-8.25rem))] py-1 md:gap-8 md:px-10">
         {scripts.map((script, i) => {
           const on = !off.has(script.slug);
           return (
@@ -55,25 +55,29 @@ export function HomePage() {
                 script={script}
                 on={on}
                 delay={all ? i * 120 : 0}
-                className="h-[max(18rem,calc(100svh-22rem))] max-h-[30rem]"
+                className="h-[max(18rem,calc(100svh-21.5rem))] max-h-[30rem]"
               />
-              <div className="mt-4 flex items-start justify-between gap-4">
-                <h2 className="font-medium text-balance">{script.name}</h2>
-                <Switch
-                  className="mt-0.5"
-                  checked={on}
-                  onCheckedChange={(checked) => flip(script.slug, checked)}
-                  aria-label={script.name}
-                />
-              </div>
-              <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
-                <InstallButton script={script} size="lg" />
-                <Button variant="outline" size="lg" asChild>
-                  <Link to={`/${pagePath(script)}`}>
-                    Look closer
-                    <span className="sr-only"> at {script.name}</span>
-                  </Link>
-                </Button>
+              <div className="mt-4 flex flex-1 flex-col panel p-3">
+                <div className="flex items-start justify-between gap-4 px-1 pt-1">
+                  <h2 className="text-sm font-medium text-balance">
+                    {script.name}
+                  </h2>
+                  <Switch
+                    className="mt-0.5"
+                    checked={on}
+                    onCheckedChange={(checked) => flip(script.slug, checked)}
+                    aria-label={script.name}
+                  />
+                </div>
+                <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
+                  <InstallButton script={script} size="lg" />
+                  <Button variant="outline" size="lg" asChild>
+                    <Link to={`/${pagePath(script)}`}>
+                      Look closer
+                      <span className="sr-only"> at {script.name}</span>
+                    </Link>
+                  </Button>
+                </div>
               </div>
             </li>
           );

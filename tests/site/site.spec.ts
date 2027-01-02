@@ -37,6 +37,28 @@ async function expectToFit(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+// Every text and field, at the size it's drawn: a field on a phone is a 16px
+// one scaled down, so that Safari doesn't zoom in on it.
+async function expectSmallText(page: Page) {
+  const large = await page.evaluate(() =>
+    [...document.body.querySelectorAll<HTMLElement>('*')]
+      .filter(
+        (el) =>
+          el.matches('input') ||
+          [...el.childNodes].some(
+            (node) => node.nodeType === 3 && node.textContent?.trim(),
+          ),
+      )
+      .map((el) => {
+        const scale = parseFloat(getComputedStyle(el).scale) || 1;
+        return [parseFloat(getComputedStyle(el).fontSize) * scale, el] as const;
+      })
+      .filter(([size]) => size > 15)
+      .map(([size, el]) => `${size}px: ${el.outerHTML.slice(0, 80)}`),
+  );
+  expect(large).toEqual([]);
+}
+
 for (const path of PAGES) {
   test(`/${path} works, fits and is accessible`, async ({ page }) => {
     const response = await page.goto(path);
@@ -45,6 +67,7 @@ for (const path of PAGES) {
     await page.waitForLoadState('networkidle');
 
     await expectToFit(page);
+    await expectSmallText(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
     expect(problems.get(page)).toEqual([]);
@@ -96,6 +119,8 @@ test('Check shows which scripts run on a page', async ({ page }) => {
     name: 'Which scripts run on this page?',
   });
   const runs = page.getByText('Runs', { exact: true });
+  // Under 16px, Safari on iPhone zooms in on a field that gets focus.
+  await expect(box).toHaveCSS('font-size', '16px');
   for (const url of [
     'https://greasyfork.org/en/scripts',
     'https://www.google.com/search?q=cats',
