@@ -14,8 +14,6 @@ export interface Userscript {
   requires: string[];
   lines: number;
   bytes: number;
-  /** The same iPhone screen with the script off and on. */
-  preview?: { off: string; on: string };
   /** The picture in link previews, if it isn't the first screenshot. */
   card?: string;
   screenshots: Screenshot[];

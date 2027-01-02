@@ -59,7 +59,7 @@ function versions(path: string): Version[] {
 }
 
 const IMAGE = /\.(png|jpe?g|webp|gif|avif)$/i;
-const NAMED = /^(off|on|card)\.[^.]+$/;
+const NAMED = /^card\.[^.]+$/;
 
 function images(slug: string) {
   const dir = join(SCREENSHOTS_DIR, slug);
@@ -67,18 +67,6 @@ function images(slug: string) {
   return readdirSync(dir)
     .filter((file) => IMAGE.test(file))
     .sort();
-}
-
-// off.webp and on.webp: one iPhone screen without the script and with it.
-function preview(slug: string): Userscript['preview'] {
-  const find = (name: string) =>
-    images(slug).find((file) => file.startsWith(`${name}.`));
-  const [off, on] = [find('off'), find('on')];
-  if (!off || !on) return undefined;
-  return {
-    off: `screenshots/${slug}/${off}`,
-    on: `screenshots/${slug}/${on}`,
-  };
 }
 
 // card.webp: the picture in link previews, if it isn't the first screenshot.
@@ -138,7 +126,6 @@ export function readUserscripts({ history = true } = {}): Userscript[] {
       requires: all(meta, 'require'),
       lines: source.trimEnd().split('\n').length,
       bytes: Buffer.byteLength(source),
-      preview: preview(slug),
       card: card(slug),
       screenshots: screenshots(slug),
       versions: withHistory ? versions(`scripts/${file}`) : [],

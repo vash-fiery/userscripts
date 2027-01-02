@@ -4,21 +4,18 @@ import { Route, Routes, useLocation, useParams } from 'react-router';
 
 import { Toaster } from '@/components/ui/sonner';
 import { pageAt } from '@/lib/page';
-import { Dashboard } from '@/pages/dashboard';
+import { Home } from '@/pages/home';
 import { NotFound } from '@/pages/not-found';
+import { ScriptPage } from '@/pages/script';
 
 // The router around it is BrowserRouter in the browser (main.tsx) and
 // StaticRouter at build time (prerender.tsx).
 export function App() {
-  const { pathname } = useLocation();
-  React.useEffect(() => {
-    document.title = pageAt(pathname).title;
-  }, [pathname]);
-
+  useNewPage();
   return (
     <>
       <Routes>
-        <Route index element={<ScriptRoute />} />
+        <Route index element={<Home />} />
         <Route path="script/:slug" element={<ScriptRoute />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
@@ -27,10 +24,24 @@ export function App() {
   );
 }
 
-// The home page is the first script's. Both routes render this, so React keeps
-// the table, and the focus in it, when a row is tapped.
 function ScriptRoute() {
   const { slug } = useParams();
-  const script = slug ? scripts.find((s) => s.slug === slug) : scripts[0];
-  return script ? <Dashboard script={script} home={!slug} /> : <NotFound />;
+  const script = scripts.find((s) => s.slug === slug);
+  return script ? <ScriptPage key={slug} script={script} /> : <NotFound />;
+}
+
+// What the browser does by itself when a link loads a page: a new title, the
+// top of the page, and a screen reader that starts reading there.
+function useNewPage() {
+  const { pathname } = useLocation();
+  const shown = React.useRef(pathname);
+  React.useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    document.title = pageAt(pathname).title;
+    window.scrollTo(0, 0);
+    const title = document.querySelector('h1');
+    title?.setAttribute('tabindex', '-1');
+    title?.focus({ preventScroll: true });
+  }, [pathname]);
 }

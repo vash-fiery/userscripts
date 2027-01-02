@@ -73,10 +73,10 @@ To add or change a script, follow [SKILLS.md](SKILLS.md).
 
 The site is built from the scripts themselves: their metadata blocks, their
 screenshots and their git history. It is a React app built with
-Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/): a table of the scripts,
-and cards that show what the selected one changes, where it runs, what it can
-do, its source and its versions. Each script has its own address, written out
-as finished HTML so it can be read before the app loads.
+Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/): a small card for each
+script with its change as a diff, and a page for each with its metadata,
+versions and source. Every page is written out as finished HTML, so it can be
+read before the app loads.
 
 One build serves two hosts, under the same `/userscripts/` path:
 

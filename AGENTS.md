@@ -52,15 +52,17 @@ CI runs each WebKit suite only when the change can affect it.
   hydrated in the browser, so the first render can't read `window`, the clock
   or the time zone. Use `<Link to="/…">` between pages, and a plain `<a>` with
   `href()` for files such as the scripts.
-- The site is a dark-only dashboard of shadcn/ui components (`radix-nova`
+- The site is dark only: small cards of shadcn/ui components (`radix-nova`
   style) in the VashFX Ember theme: take colors from the tokens in
-  `site/src/index.css`, and don't add others. Text is 14px and code is 12px;
-  nothing is larger than 15px, fields on iPhone included. Cards have no padding
-  of their own: a `CardHeader` and the rows inside have it. Parts have a slight
-  bevel: the `raised`, `raised-card`, `raised-primary` and `well` utilities. Add
+  `site/src/index.css`, and don't add others. Text is 14px, headings and
+  fields included, and code is 12px: there are no other sizes. Everything is
+  compact on phones too: buttons are 24px high, rows 24px, card headers 32px and
+  gaps 8px. Cards have no padding of their own: a `CardHeader` and the rows
+  inside have it. Parts have a slight bevel: the `raised`, `raised-card` and
+  `well` utilities. Add
   components under `site/src/components/ui/` with
-  `pnpm dlx shadcn add <name>`, which writes them for a mouse: give touch
-  screens 44-pixel targets with `pointer-coarse:` classes, as the others have.
+  `pnpm dlx shadcn add <name>`, then bring them down to those sizes. Don't
+  enlarge anything for touch: the `tap-area` utility widens what a finger hits.
   They import `cn` from the npm package of that name, which shadcn publishes.
 - `site/src/index.css` holds the few parts of `shadcn/tailwind.css` that the
   components use, because the `shadcn` package brings its whole CLI along. If

@@ -1,12 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { matchAddress } from '../../site/src/lib/match.ts';
 import { readUserscripts } from '../../tools/scripts.ts';
 
 const scripts = readUserscripts({ history: false });
 const PAGES = ['', ...scripts.map((s) => `script/${s.slug}`)];
-// One in each row of the table, and one for the selected script.
-const INSTALL_LINKS = scripts.length + 1;
+const installLinks = (path: string) => (path ? 1 : scripts.length);
 
 // A page that throws, breaks its Content-Security-Policy or doesn't match its
 // prerendered HTML says so in the console.
@@ -30,30 +28,30 @@ async function expectToFit(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-// The size of every text and field: 14px, 12px for code, never over 15px.
+// Two sizes and no others: text is 14px and code is 12px, and nothing is
+// scaled to look larger or smaller than that.
 async function expectTextSizes(page: Page) {
   const wrong = await page.evaluate(() =>
     [...document.body.querySelectorAll<HTMLElement>('*')]
-      .filter(
-        (el) =>
-          el.matches('input') ||
-          [...el.childNodes].some(
-            (node) => node.nodeType === 3 && node.textContent?.trim(),
-          ),
-      )
-      .map((el) => {
-        const { fontSize, fontFamily } = getComputedStyle(el);
-        return {
-          el,
-          size: parseFloat(fontSize),
-          mono: /mono/i.test(fontFamily),
-        };
+      .filter((el) => {
+        const { fontSize, fontFamily, transform, scale, zoom } =
+          getComputedStyle(el);
+        if (transform !== 'none' || scale !== 'none' || Number(zoom) !== 1) {
+          return true;
+        }
+        const hasText = [...el.childNodes].some(
+          (node) => node.nodeType === 3 && node.textContent?.trim(),
+        );
+        return (
+          hasText && fontSize !== (/mono/i.test(fontFamily) ? '12px' : '14px')
+        );
       })
-      .filter(({ size, mono }) => (mono ? size !== 12 : size > 15))
-      .map(({ el, size }) => `${size}px: ${el.outerHTML.slice(0, 80)}`),
+      .map(
+        (el) =>
+          `${getComputedStyle(el).fontSize}: ${el.outerHTML.slice(0, 80)}`,
+      ),
   );
   expect(wrong).toEqual([]);
-  await expect(page.locator('body')).toHaveCSS('font-size', '14px');
 }
 
 for (const path of PAGES) {
@@ -61,9 +59,7 @@ for (const path of PAGES) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(
-      page.getByRole('region', { name: 'Source code' }),
-    ).toBeVisible();
+    if (path) await expect(page.locator('.source-code')).toBeVisible();
 
     await expectToFit(page);
     await expectTextSizes(page);
@@ -77,7 +73,7 @@ for (const path of PAGES) {
     const page = await context.newPage();
     await page.goto(new URL(path, test.info().project.use.baseURL).href);
     await expect(page.getByRole('link', { name: /^Install/ })).toHaveCount(
-      INSTALL_LINKS,
+      installLinks(path),
     );
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
@@ -87,65 +83,48 @@ for (const path of PAGES) {
   });
 }
 
-test('a tap in the table selects a script without loading the page', async ({
-  page,
-}) => {
-  const last = scripts.at(-1)!;
+test('buttons, rows and headers stay compact', async ({ page }) => {
+  for (const path of PAGES) {
+    await page.goto(path);
+    for (const [part, height] of Object.entries({
+      button: 24,
+      'card-header': 32,
+      'table-row': 26,
+    })) {
+      for (const box of await page.locator(`[data-slot=${part}]`).all()) {
+        expect((await box.boundingBox())!.height).toBeLessThanOrEqual(height);
+      }
+    }
+  }
+});
+
+test('links change the page without loading it again', async ({ page }) => {
+  const [script] = scripts;
   await page.goto('');
+  await page.evaluate(() => Object.assign(window, { loadedOnce: true }));
+
+  await page.getByRole('link', { name: script.name, exact: true }).tap();
+  await expect(page).toHaveURL(
+    new RegExp(`/userscripts/script/${script.slug}$`),
+  );
+  await expect(page).toHaveTitle(`${script.name}, a userscript`);
+  await expect(page.locator('h1')).toHaveText(script.name);
+  await expect(page.locator('h1')).toBeFocused();
+
+  await page.getByRole('link', { name: 'All scripts' }).tap();
   await expect(page.locator('h1')).toHaveText(
     'Userscripts for Safari on iPhone',
   );
-  await page.evaluate(() => Object.assign(window, { loadedOnce: true }));
-
-  const selected = page.locator('tr a[aria-current]');
-  await expect(selected).toContainText(scripts[0].name);
-  await page
-    .getByRole('row', { name: last.name })
-    .getByRole('link')
-    .first()
-    .tap();
-  await expect(selected).toContainText(last.name);
-  await expect(page).toHaveURL(new RegExp(`/userscripts/script/${last.slug}$`));
-  await expect(page).toHaveTitle(`${last.name}, a userscript`);
-  await expect(page.locator('h1')).toHaveText(last.name);
-
-  await page.goBack();
-  await expect(
-    page.getByRole('heading', { name: scripts[0].name }),
-  ).toBeVisible();
   expect(await page.evaluate(() => 'loadedOnce' in window)).toBe(true);
   expect(problems.get(page)).toEqual([]);
 });
 
-test('a link can be tried on a script', async ({ page }) => {
-  for (const script of scripts) {
-    await page.goto(`script/${script.slug}`);
-    const field = page.getByRole('textbox', { name: 'Try a link' });
-    for (const url of [
-      'https://greasyfork.org/en/scripts',
-      'https://www.google.com/search?q=cats',
-    ]) {
-      await field.fill(url.replace('https://', ''));
-      await expect(
-        page.getByText(
-          matchAddress(script, url)
-            ? 'Runs on this page'
-            : 'Doesn’t run on this page',
-        ),
-      ).toBeVisible();
-    }
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
-    await field.fill('cats');
-    await expect(page.getByText('That isn’t a link yet.')).toBeVisible();
-  }
-});
-
 test('the source is highlighted and scrolls by itself', async ({ page }) => {
-  await page.goto('');
+  const [script] = scripts;
+  await page.goto(`script/${script.slug}`);
   const source = page.getByRole('region', { name: 'Source code' });
   await expect(source.locator('.line').first()).toHaveText('// ==UserScript==');
-  await expect(source.locator('.line')).toHaveCount(scripts[0].lines);
+  await expect(source.locator('.line')).toHaveCount(script.lines);
   await expectToFit(page);
 });
 
@@ -155,7 +134,7 @@ test('Install serves the script as it is in the repository', async ({
 }) => {
   const [script] = scripts;
   await page.goto(`script/${script.slug}`);
-  const install = page.getByRole('link', { name: /^Install/ }).first();
+  const install = page.getByRole('link', { name: /^Install/ });
   const response = await request.get((await install.getAttribute('href'))!);
   expect(response.headers()['content-type']).toContain('text/javascript');
   expect((await response.body()).byteLength).toBe(script.bytes);

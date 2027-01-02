@@ -20,7 +20,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="card-header"
       className={cn(
-        'flex min-h-11 shrink-0 items-center justify-between gap-3 border-b bg-secondary raised px-4 py-1.5 pointer-coarse:min-h-13',
+        'flex h-8 shrink-0 items-center gap-2 border-b bg-secondary raised pr-1 pl-2.5',
         className,
       )}
       {...props}
@@ -36,16 +36,10 @@ function CardTitle({
   return (
     <Heading
       data-slot="card-title"
-      className={cn('min-w-0 leading-tight font-semibold', className)}
+      className={cn('min-w-0 flex-1 truncate font-semibold', className)}
       {...props}
     />
   );
 }
 
-function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div data-slot="card-content" className={cn('p-4', className)} {...props} />
-  );
-}
-
-export { Card, CardHeader, CardTitle, CardContent };
+export { Card, CardHeader, CardTitle };
