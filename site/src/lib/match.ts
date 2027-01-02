@@ -43,18 +43,6 @@ interface Patterns {
   excludes: string[];
 }
 
-/**
- * The pattern that makes a script run at a typed address, if one does. People
- * leave out "www.", and sites such as google.com send them on to it, so that
- * form counts too.
- */
-export function matchAddress(script: Patterns, url: string) {
-  return (
-    matchingPattern(script, url) ??
-    matchingPattern(script, url.replace(/^(https?:\/\/)(?!www\.)/, '$1www.'))
-  );
-}
-
 /** The pattern that makes a script run on a page, if one does. */
 export function matchingPattern(
   script: Patterns,
@@ -63,24 +51,6 @@ export function matchingPattern(
   const page = url.split('#')[0];
   if (script.excludes.some((p) => toRegExp(p).test(page))) return undefined;
   return script.matches.find((p) => toRegExp(p).test(page));
-}
-
-/**
- * Reads typed text as an address, the way Safari's address bar does: the
- * scheme is optional. Anything else, such as a word to search for, is not one.
- */
-export function parseAddress(text: string): string | undefined {
-  const typed = text.trim();
-  if (!typed || /\s/.test(typed)) return undefined;
-  const scheme = /^(?:https?|file):\/\//i.test(typed);
-  if (!scheme && !/^[^/?#:@]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(typed)) {
-    return undefined;
-  }
-  try {
-    return new URL(scheme ? typed : `https://${typed}`).href;
-  } catch {
-    return undefined;
-  }
 }
 
 // "https://www.greasyfork.org/*" -> "greasyfork.org"; "*://*/*" -> "every site".

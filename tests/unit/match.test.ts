@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  matchAddress,
-  matchingPattern,
-  parseAddress,
-  siteLabel,
-  sites,
-} from '../../site/src/lib/match.ts';
+import { matchingPattern, siteLabel, sites } from '../../site/src/lib/match.ts';
 
 const script = (...matches: string[]) => ({ matches, excludes: [] });
 
@@ -43,24 +37,6 @@ test('@exclude wins over @match, and the fragment is ignored', () => {
   };
   assert.equal(matchingPattern(s, 'https://example.com/private/a'), undefined);
   assert.ok(matchingPattern(s, 'https://example.com/#/private'));
-});
-
-test('a typed address may leave out www', () => {
-  const s = script('https://www.google.com/*');
-  assert.ok(matchAddress(s, 'https://google.com/search?q=a'));
-  assert.equal(matchAddress(s, 'https://maps.google.com/'), undefined);
-});
-
-test('text is an address or a search, as in Safari', () => {
-  assert.equal(parseAddress('greasyfork.org'), 'https://greasyfork.org/');
-  assert.equal(
-    parseAddress(' https://a.example/b?c=d '),
-    'https://a.example/b?c=d',
-  );
-  assert.equal(parseAddress('file:///a.json'), 'file:///a.json');
-  for (const text of ['', 'dark', 'raw code', 'e.g', 'javascript:alert(1)']) {
-    assert.equal(parseAddress(text), undefined, text);
-  }
 });
 
 test('patterns have short labels', () => {

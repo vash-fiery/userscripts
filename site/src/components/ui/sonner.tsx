@@ -27,7 +27,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--border-radius': 'var(--radius)',
         } as React.CSSProperties
       }
-      toastOptions={{ className: 'raised! font-sans! text-sm! px-2.5! py-1.5!' }}
+      toastOptions={{
+        className: 'raised! font-sans! text-sm! px-2.5! py-1.5!',
+      }}
       {...props}
     />
   );
