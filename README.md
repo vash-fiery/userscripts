@@ -102,7 +102,7 @@ GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 | CodeQL             | pull requests, `main`, weekly | Security analysis of the code and the workflows.                                                                                                             |
 | PR triage          | pull requests                 | Labels by title, files and branch, assigns someone, and removes Claude Code footers.                                                                         |
 | Update PRs         | `main`                        | Merges `main` into open pull requests, which starts their checks. Skips when `main` or the pull request only changed Markdown.                               |
-| Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts and merges of `main`. |
+| Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts and merges of `main`.                                         |
 | Claude Code        | `@claude` mentions            | Works on the issue or pull request when a person asks, as `claude[bot]`.                                                                                     |
 | Auto-fix           | CI or a review finishes       | Has Claude fix failed checks, review comments and conflicts with `main`, and pushes to the pull request. Skips drafts.                                       |
 
