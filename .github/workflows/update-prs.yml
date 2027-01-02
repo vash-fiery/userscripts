@@ -6,6 +6,9 @@ name: Update PRs
 on:
   push:
     branches: [main]
+    # A change to the docs can't break a pull request, so it isn't worth a new
+    # commit and another CI run on every one of them.
+    paths-ignore: ['**/*.md']
 
 permissions:
   contents: write

@@ -1,11 +1,15 @@
 name: CI
 
+# Pull requests: fix formatting, check, build, and test in WebKit.
+# main: the same, then publish the site that was just checked to GitHub Pages.
+# Cloudflare builds and deploys the Worker itself (see the README).
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  # Update PRs and Format start CI on the commits they push.
+  # Update PRs and the job below start CI on the commits they push.
   workflow_dispatch:
     inputs:
       base:
@@ -17,7 +21,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push replaces the checks of the last one, but never cuts off a deploy.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CF_SEND_TELEMETRY: false
@@ -25,103 +30,191 @@ env:
   # hand without one, and all zeros for a new branch.
   BASE: ${{ github.event.pull_request.base.sha || inputs.base || github.event.before }}
   HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+  # Whether `push-fixes` may push to the branch. Forks and Dependabot get a
+  # read-only token, so there the format check fails instead.
+  AUTOFIX: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
 
 jobs:
   # One job, because installing takes longer than any of the checks. Each check
   # still runs when an earlier one fails, so a run reports every problem.
-  checks:
-    name: Lint, format, typecheck, build
+  check:
+    name: Check and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      fixed: ${{ steps.fix.outputs.fixed }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history: the site shows each script's last-updated date, and
-          # the version check compares scripts with BASE.
+          # Fixes have to apply to the branch itself, not to its merge with main.
+          ref: ${{ env.AUTOFIX == 'true' && env.HEAD || '' }}
+          # Full history: the site shows each script's versions, and the
+          # version check compares scripts with BASE.
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - id: setup
+        uses: ./.github/actions/setup
+
+      - name: Fix formatting, lint and the README's script list
+        id: fix
+        if: env.AUTOFIX == 'true'
+        run: |
+          # What can't be fixed is reported by the checks below.
+          pnpm run lint:fix || true
+          pnpm run readme || true
+          pnpm run format || true
+          git diff --binary > "$RUNNER_TEMP/fixes.patch"
+          if [ -s "$RUNNER_TEMP/fixes.patch" ]; then
+            git diff --stat
+            echo "fixed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.fix.outputs.fixed == 'true'
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - id: install
-        run: pnpm install --frozen-lockfile
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run lint
+          name: fixes
+          path: ${{ runner.temp }}/fixes.patch
+          retention-days: 1
+
       - name: Format
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run format:check
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run lint
       - name: Typecheck
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm run typecheck
+      - name: README script list
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run check:readme
       - name: Script versions
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: node tools/check-scripts.ts "$BASE" "$HEAD"
-      # The build alone: pnpm run build would typecheck again.
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run test:unit
       - name: Build
         id: build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm exec cf build
-      # Validates the Worker build without credentials or uploading.
-      - name: Validate the Worker build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm run build
+      # Validates the Worker without credentials or uploading.
+      - name: Validate the Worker
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm exec cf deploy --prebuilt --dry-run
 
-  # The WebKit tests run only when the change touches the scripts, their tests
-  # or the Playwright version; otherwise their job shows as skipped.
-  changes:
-    name: Changed files
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      webkit: ${{ steps.diff.outputs.webkit }}
-    steps:
-      - uses: actions/checkout@v7
+      # GitHub Pages serves the same files as the Worker.
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: diff
-        run: |
-          playwright() {
-            git show "$1:pnpm-lock.yaml" |
-              yq '.importers["."].devDependencies["@playwright/test"].version'
-          }
-          # When there is nothing to compare with (a new branch, a force
-          # push) or git fails, run the tests rather than skip them.
-          webkit=true
-          if from=$(git merge-base "$BASE" "$HEAD" 2>/dev/null) &&
-            git diff --quiet "$from" "$HEAD" -- \
-              scripts/ tests/ playwright.config.ts &&
-            [ "$(playwright "$from")" = "$(playwright "$HEAD")" ]; then
-            webkit=false
-          fi
-          echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
-          echo "Run the WebKit tests: $webkit"
+          path: .cloudflare/output/v1/workers/default/assets
 
-  userscripts:
-    name: Userscripts in WebKit (iPhone)
-    needs: changes
-    if: needs.changes.outputs.webkit == 'true'
+  webkit:
+    name: Test in WebKit (iPhone)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - name: See what changed
+        id: changed
+        run: |
+          playwright() {
+            git show "$1:pnpm-lock.yaml" |
+              yq '.importers["."].devDependencies["@playwright/test"].version'
+          }
+          same() { git diff --quiet "$from" "$HEAD" -- "$@"; }
+          # When there is nothing to compare with (a new branch, a force
+          # push) or git fails, run the tests rather than skip them.
+          scripts=true site=true
+          if from=$(git merge-base "$BASE" "$HEAD" 2>/dev/null); then
+            if same scripts tests/scripts tools/metadata.ts \
+                site/src/lib/match.ts playwright.config.ts &&
+              [ "$(playwright "$from")" = "$(playwright "$HEAD")" ]; then
+              scripts=false
+            fi
+            if same index.html site scripts tools tests/site '*.config.ts' \
+                package.json pnpm-lock.yaml; then
+              site=false
+            fi
+          fi
+          echo "Test the scripts: $scripts. Test the site: $site."
+          {
+            echo "scripts=$scripts"
+            echo "site=$site"
+            [ "$scripts$site" = falsefalse ] || echo "any=true"
+          } >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup
+        if: steps.changed.outputs.any == 'true'
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps webkit
-      - run: pnpm run test:scripts
+          webkit: true
+      - name: Test the scripts
+        if: steps.changed.outputs.scripts == 'true'
+        run: pnpm run test:scripts
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/scripts
+      - name: Test the site
+        if: ${{ !cancelled() && steps.changed.outputs.site == 'true' }}
+        run: pnpm run test:site
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/site
       # The report holds an iPhone screenshot of each script.
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changed.outputs.any == 'true' }}
         with:
-          name: userscripts-webkit-report
+          name: webkit-report
           path: playwright-report/
           retention-days: 14
+
+  # Fixing runs the branch's own code, which nobody may have looked at yet, so
+  # `check` does it without a token that can push. This job can push: don't run
+  # anything from the branch here.
+  push-fixes:
+    name: Push fixes
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.fixed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      # The commit that was fixed. If the branch has moved on since, the push
+      # below is refused, and the run for the newer commit fixes it.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.HEAD }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: fixes
+          path: ${{ runner.temp }}/fixes
+      - name: Apply the patch and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git apply --index "$RUNNER_TEMP/fixes/fixes.patch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Format with Prettier and ESLint'
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # Runs for a commit pushed with this token wait for someone to
+          # approve them, so start CI for it.
+          gh workflow run ci.yml --ref "$BRANCH" -f base="$BASE"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [check, webkit]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -43,16 +43,16 @@ Tampermonkey.
   change once published. The same goes for `@name` and `@namespace`, which
   Tampermonkey identifies a script by. Never suggest changing any of them.
 - The website (Vite, React, Tailwind, shadcn/ui on Cloudflare Workers) reads
-  every script's metadata block through `tools/userscripts.ts`; the site
+  every script's metadata block through `tools/scripts.ts`; the site
   build throws without `@name` and `@version`.
 - Every published change to a script raises `@version` (semantic
   versioning). A change to a published script without a higher `@version` is
   a finding. `pnpm run check:scripts` and CI fail on it, and on a changed file
   name, `@name`, `@namespace` or update URL. When you review whole files with
   no diff, skip this check.
-- Every script has a spec in `tests/userscripts/<name>.spec.ts` that changes
-  with it, and a row in the README's Scripts table.
-- Screenshots for a script's page go in `public/screenshots/<name>/`.
+- Every script has a spec in `tests/scripts/<name>.spec.ts` that changes
+  with it. `pnpm run readme` writes the README's list of scripts.
+- Screenshots for a script's page go in `site/public/screenshots/<name>/`.
 
 ## Checklist
 

@@ -1,50 +1,40 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
 version: 2
+
 updates:
-  - package-ecosystem: 'github-actions' # See documentation for possible values
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: weekly
     commit-message:
       prefix: '[github-actions] '
-    directory: '/' # Location of package manifests
-    assignees:
-      - 'vash-fiery'
-    labels:
-      - 'dependencies'
-      - 'github actions'
-      - 'dependabot'
-    schedule:
-      interval: 'weekly'
+    assignees: [vash-fiery]
+    labels: [dependencies, github actions, dependabot]
     groups:
+      actions:
+        update-types: [minor, patch]
       github-actions-security-updates:
         applies-to: security-updates
-        patterns:
-          - '*'
-  - package-ecosystem: 'npm'
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
     commit-message:
       prefix: '[npm] '
-    directory: '/'
-    assignees:
-      - 'vash-fiery'
-    labels:
-      - 'dependencies'
-      - 'dependabot'
-      - 'npm'
-    schedule:
-      interval: 'weekly'
+    assignees: [vash-fiery]
+    labels: [dependencies, dependabot, npm]
     # A major version gets its own pull request, so one that breaks something
     # doesn't hold up the rest.
     groups:
       dev-dependencies:
-        dependency-type: 'development'
-        update-types: ['minor', 'patch']
+        dependency-type: development
+        update-types: [minor, patch]
       dependencies:
-        dependency-type: 'production'
-        update-types: ['minor', 'patch']
+        dependency-type: production
+        update-types: [minor, patch]
     ignore:
       # typescript-eslint needs typescript <6.1.0. Remove this once its peer
       # range accepts TypeScript 7.
-      - dependency-name: 'typescript'
+      - dependency-name: typescript
         versions: ['>=6.1.0']

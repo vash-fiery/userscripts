@@ -8,8 +8,7 @@ userscript:
 website:
   - changed-files:
       - any-glob-to-any-file:
-          - src/**
-          - public/**
+          - site/**
           - index.html
           - tools/**
           - vite.config.ts

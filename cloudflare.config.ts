@@ -1,17 +1,21 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
+import * as entrypoint from './site/worker.ts' with { type: 'cf-worker' };
 
-// An assets-only Worker: Vite's client build (the site, plus every
-// scripts/*.user.js copied to /scripts/) is served as static assets.
+// A copy of the site at https://vash-fiery.github.io/userscripts/, from the
+// same build and under the same path. Cloudflare serves the files;
+// site/worker.ts answers what matches none of them.
 export default defineConfig({
   worker: {
     name: 'userscripts',
+    entrypoint,
     compatibilityDate: '2026-12-01',
-    compatibilityFlags: ['nodejs_compat'],
     assets: {
-      // Unknown paths fall back to index.html, so client-side routes such as
-      // /script/raw-code-highlighter load the app.
-      notFoundHandling: 'single-page-application',
+      basePath: '/userscripts',
+      // script/<name>.html answers at /userscripts/script/<name>.
+      htmlHandling: 'auto-trailing-slash',
+      notFoundHandling: '404-page',
     },
+    env: { ASSETS: bindings.assets() },
     observability: { enabled: true },
   },
 });

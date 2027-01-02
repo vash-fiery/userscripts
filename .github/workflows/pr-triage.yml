@@ -7,6 +7,11 @@ on:
   pull_request:
     types: [opened, reopened, edited, synchronize, ready_for_review]
 
+# Editing a title or pushing again makes the run before it pointless.
+concurrency:
+  group: triage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   issues: write

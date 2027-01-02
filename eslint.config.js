@@ -6,7 +6,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', '.cloudflare']),
+  globalIgnores(['.cloudflare', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -18,9 +18,8 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    // shadcn/ui files export variants next to their components, and lib/
-    // mixes hooks with helpers.
-    files: ['src/components/ui/**', 'src/lib/**'],
+    // shadcn/ui files export variants next to their components.
+    files: ['site/src/components/ui/**'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
