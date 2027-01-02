@@ -1,6 +1,6 @@
 import scripts from 'virtual:userscripts';
 
-import { pagePath, sourcePath } from '@/lib/site';
+import { pagePath } from '@/lib/site';
 
 /** A page of the site: its address, and what a tab or link preview shows. */
 export interface Page {
@@ -15,20 +15,7 @@ export const HOME: Page = {
   path: '',
   title: 'Userscripts for Safari on iPhone',
   description:
-    'See what each script changes, with a switch that turns it on and off. For Tampermonkey in Safari on iPhone and iPad.',
-};
-
-export const CHECK: Page = {
-  path: 'check',
-  title: 'Check a page for userscripts',
-  description: 'Paste a link to see which of these scripts run on that page.',
-};
-
-export const SETUP: Page = {
-  path: 'setup',
-  title: 'Get Safari ready for userscripts',
-  description:
-    'How to get Tampermonkey, turn it on in Safari on iPhone or iPad, and install a script.',
+    'What each script changes, where it runs, what it may do, and its source. For Tampermonkey in Safari on iPhone and iPad.',
 };
 
 export const NOT_FOUND: Page = {
@@ -40,21 +27,12 @@ export const NOT_FOUND: Page = {
 /** Every page with an address of its own. */
 export const PAGES: Page[] = [
   HOME,
-  CHECK,
-  SETUP,
-  ...scripts.flatMap((script) => [
-    {
-      path: pagePath(script),
-      title: `${script.name}, a userscript`,
-      description: script.description,
-      image: script.card ?? script.screenshots[0]?.src,
-    },
-    {
-      path: sourcePath(script),
-      title: `Source of ${script.name}`,
-      description: `All ${script.lines} lines of ${script.slug}.user.js.`,
-    },
-  ]),
+  ...scripts.map((script) => ({
+    path: pagePath(script),
+    title: `${script.name}, a userscript`,
+    description: script.description,
+    image: script.card ?? script.screenshots[0]?.src,
+  })),
 ];
 
 /** The page at a router path such as "/script/x". */

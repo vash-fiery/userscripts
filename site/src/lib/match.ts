@@ -1,5 +1,5 @@
 // Which pages a script runs on, by Tampermonkey's rules for @match, @include
-// and @exclude. The site's Check page and the script tests both use it.
+// and @exclude. The site and the script tests both use it.
 
 const escapeRegExp = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 

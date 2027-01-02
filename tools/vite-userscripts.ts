@@ -3,7 +3,7 @@
 // - `virtual:userscripts` exports what the site shows about each one.
 // - scripts/<slug>.user.js is the script itself, which Install links open.
 // - source/<slug>.txt is its highlighted source, as HTML, which the page loads when
-//   someone opens its source page.
+//   someone selects the script.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

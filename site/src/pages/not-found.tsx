@@ -1,17 +1,25 @@
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export function NotFoundPage() {
+export function NotFound() {
   return (
-    <div className="m-auto panel p-8 text-center">
-      <h1 className="font-semibold">Nothing runs here</h1>
-      <p className="mx-auto mt-1.5 max-w-[32ch] text-sm text-pretty text-muted-foreground">
-        This address has no page. The script may have been removed.
-      </p>
-      <Button size="lg" className="mt-5" asChild>
-        <Link to="/">See the scripts</Link>
-      </Button>
-    </div>
+    <main className="grid min-h-svh place-items-center p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle as="h1">Page not found</CardTitle>
+          <code className="font-mono text-xs text-muted-foreground">404</code>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <p className="text-muted-foreground">
+            Nothing is at this address. The script may have been removed.
+          </p>
+          <Button className="w-fit" asChild>
+            <Link to="/">See the scripts</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </main>
   );
 }

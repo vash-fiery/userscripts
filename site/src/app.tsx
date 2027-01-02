@@ -1,39 +1,36 @@
 import scripts from 'virtual:userscripts';
-import type * as React from 'react';
-import { Route, Routes, useParams } from 'react-router';
+import * as React from 'react';
+import { Route, Routes, useLocation, useParams } from 'react-router';
 
-import { Shell } from '@/components/shell';
-import type { Userscript } from '@/lib/userscript';
-import { CheckPage } from '@/pages/check';
-import { HomePage } from '@/pages/home';
-import { NotFoundPage } from '@/pages/not-found';
-import { ScriptPage } from '@/pages/script';
-import { SetupPage } from '@/pages/setup';
-import { SourcePage } from '@/pages/source';
+import { Toaster } from '@/components/ui/sonner';
+import { pageAt } from '@/lib/page';
+import { Dashboard } from '@/pages/dashboard';
+import { NotFound } from '@/pages/not-found';
 
 // The router around it is BrowserRouter in the browser (main.tsx) and
 // StaticRouter at build time (prerender.tsx).
 export function App() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    document.title = pageAt(pathname).title;
+  }, [pathname]);
+
   return (
-    <Routes>
-      <Route element={<Shell />}>
-        <Route index element={<HomePage />} />
-        <Route path="check" element={<CheckPage />} />
-        <Route path="setup" element={<SetupPage />} />
-        <Route path="script/:slug" element={<ForScript page={ScriptPage} />} />
-        <Route path="source/:slug" element={<ForScript page={SourcePage} />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <>
+      <Routes>
+        <Route index element={<ScriptRoute />} />
+        <Route path="script/:slug" element={<ScriptRoute />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <Toaster position="top-center" />
+    </>
   );
 }
 
-function ForScript({
-  page: ScriptsPage,
-}: {
-  page: React.ComponentType<{ script: Userscript }>;
-}) {
+// The home page is the first script's. Both routes render this, so React keeps
+// the table, and the focus in it, when a row is tapped.
+function ScriptRoute() {
   const { slug } = useParams();
-  const script = scripts.find((s) => s.slug === slug);
-  return script ? <ScriptsPage key={slug} script={script} /> : <NotFoundPage />;
+  const script = slug ? scripts.find((s) => s.slug === slug) : scripts[0];
+  return script ? <Dashboard script={script} home={!slug} /> : <NotFound />;
 }

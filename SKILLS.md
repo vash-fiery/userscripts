@@ -73,15 +73,15 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 2. Build from the shadcn/ui components in `site/src/components/ui/` and the
    theme tokens in `site/src/index.css`. Add a missing component with
    `pnpm dlx shadcn add <name>`.
-3. A new page goes in `site/src/lib/page.ts` and `site/src/app.tsx`, and in
-   the dock (`site/src/components/dock.tsx`) if people should find it from
-   anywhere.
+3. The site is one page of cards (`site/src/pages/dashboard.tsx`): the table on
+   top selects a script, and the cards below are about that one. Something new
+   is usually a card in `site/src/components/`, or a row in one. A new address
+   goes in `site/src/lib/page.ts` and `site/src/app.tsx`.
 4. To show more about a script, change `tools/scripts.ts` and the type in
    `site/src/lib/userscript.ts` together.
 5. Check it at iPhone width first: that is where the scripts get installed.
    Tap targets are at least 44 pixels on a touch screen (`pointer-coarse:`).
-   Text is at most 15 pixels. Use `Input` for fields: it keeps Safari from
-   zooming in on them without going over that.
+   Text is 14 pixels, code 12, and nothing is over 15.
 6. Run `pnpm run check`, then `pnpm run test:site`. It fails on console errors,
    accessibility problems and pages wider than the screen.
 
@@ -90,16 +90,14 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 1. Put the images in `site/public/screenshots/<name>/`, where `<name>` is the
    script's file name without `.user.js`.
 2. Add `off.webp` and `on.webp`: the same page on an iPhone without the script
-   and with it, 390 by 700 points at twice the size (780 by 1400 pixels). The
-   switches on the home page go between them, and the script's page shows them
-   side by side. Keep what matters in the top 600 points, since the home page
-   cuts off the rest.
+   and with it, 390 by 560 points at twice the size (780 by 1120 pixels). The
+   site shows them side by side.
 3. Name the others in the order to show them. The file name is the caption:
    `01-settings-menu.webp` shows as "Settings menu". The first one is also the
-   script's picture in link previews. Its page shows only the landscape ones.
+   script's picture in link previews. The site shows them as thumbnails.
    For another picture in link previews, add `card.webp`.
 4. Prefer WebP: it is about half the size of PNG here.
-5. Check the home page and the script's page at `/script/<name>` with `pnpm run dev`.
+5. Check the script's page at `/script/<name>` with `pnpm run dev`.
 
 ## Change a workflow
 

@@ -4,16 +4,9 @@ import { matchAddress } from '../../site/src/lib/match.ts';
 import { readUserscripts } from '../../tools/scripts.ts';
 
 const scripts = readUserscripts({ history: false });
-const runOn = (url: string) =>
-  scripts.filter((script) => matchAddress(script, url)).length;
-const PAGES = [
-  '',
-  'check',
-  'setup',
-  ...scripts.flatMap((s) => [`script/${s.slug}`, `source/${s.slug}`]),
-];
-const installLinks = (path: string) =>
-  path === 'check' ? 0 : path.includes('/') ? 1 : scripts.length;
+const PAGES = ['', ...scripts.map((s) => `script/${s.slug}`)];
+// One in each row of the table, and one for the selected script.
+const INSTALL_LINKS = scripts.length + 1;
 
 // A page that throws, breaks its Content-Security-Policy or doesn't match its
 // prerendered HTML says so in the console.
@@ -37,10 +30,9 @@ async function expectToFit(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-// Every text and field, at the size it's drawn: a field on a phone is a 16px
-// one scaled down, so that Safari doesn't zoom in on it.
-async function expectSmallText(page: Page) {
-  const large = await page.evaluate(() =>
+// The size of every text and field: 14px, 12px for code, never over 15px.
+async function expectTextSizes(page: Page) {
+  const wrong = await page.evaluate(() =>
     [...document.body.querySelectorAll<HTMLElement>('*')]
       .filter(
         (el) =>
@@ -50,13 +42,18 @@ async function expectSmallText(page: Page) {
           ),
       )
       .map((el) => {
-        const scale = parseFloat(getComputedStyle(el).scale) || 1;
-        return [parseFloat(getComputedStyle(el).fontSize) * scale, el] as const;
+        const { fontSize, fontFamily } = getComputedStyle(el);
+        return {
+          el,
+          size: parseFloat(fontSize),
+          mono: /mono/i.test(fontFamily),
+        };
       })
-      .filter(([size]) => size > 15)
-      .map(([size, el]) => `${size}px: ${el.outerHTML.slice(0, 80)}`),
+      .filter(({ size, mono }) => (mono ? size !== 12 : size > 15))
+      .map(({ el, size }) => `${size}px: ${el.outerHTML.slice(0, 80)}`),
   );
-  expect(large).toEqual([]);
+  expect(wrong).toEqual([]);
+  await expect(page.locator('body')).toHaveCSS('font-size', '14px');
 }
 
 for (const path of PAGES) {
@@ -64,10 +61,12 @@ for (const path of PAGES) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await expect(
+      page.getByRole('region', { name: 'Source code' }),
+    ).toBeVisible();
 
     await expectToFit(page);
-    await expectSmallText(page);
+    await expectTextSizes(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
     expect(problems.get(page)).toEqual([]);
@@ -78,7 +77,7 @@ for (const path of PAGES) {
     const page = await context.newPage();
     await page.goto(new URL(path, test.info().project.use.baseURL).href);
     await expect(page.getByRole('link', { name: /^Install/ })).toHaveCount(
-      installLinks(path),
+      INSTALL_LINKS,
     );
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
@@ -88,95 +87,65 @@ for (const path of PAGES) {
   });
 }
 
-test('switches turn the scripts on the phones on and off', async ({ page }) => {
-  const [script] = scripts;
+test('a tap in the table selects a script without loading the page', async ({
+  page,
+}) => {
+  const last = scripts.at(-1)!;
   await page.goto('');
-  const title = page.locator('h1');
-  const all = page.getByRole('switch', { name: 'All scripts' });
-  const one = page.getByRole('switch', { name: script.name });
-  const phone = (state: string) =>
-    page.getByRole('img', { name: `with ${script.name} ${state}` });
-
-  await expect(title).toHaveText('Safari with scripts on');
-  await expect(phone('on')).toBeVisible();
-
-  await one.tap();
-  await expect(phone('off')).toBeVisible();
-  await expect(title).toHaveText('Safari with scripts on');
-
-  await all.tap();
-  await expect(title).toHaveText('Safari with scripts off');
-  await expect(page.getByRole('switch', { checked: true })).toHaveCount(0);
-
-  await all.tap();
-  await expect(phone('on')).toBeVisible();
-  await expect(page.getByRole('switch', { checked: false })).toHaveCount(0);
-});
-
-test('Check shows which scripts run on a page', async ({ page }) => {
-  await page.goto('check');
-  const box = page.getByRole('textbox', {
-    name: 'Which scripts run on this page?',
-  });
-  const runs = page.getByText('Runs', { exact: true });
-  // Under 16px, Safari on iPhone zooms in on a field that gets focus.
-  await expect(box).toHaveCSS('font-size', '16px');
-  for (const url of [
-    'https://greasyfork.org/en/scripts',
-    'https://www.google.com/search?q=cats',
-  ]) {
-    await box.fill(url.replace('https://', ''));
-    await expect(runs).toHaveCount(runOn(url));
-    await expect(page.getByText('Doesn’t run')).toHaveCount(
-      scripts.length - runOn(url),
-    );
-  }
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
-
-  await box.fill('cats');
-  await expect(page.getByText('A link looks like')).toBeVisible();
-  await expect(runs).toHaveCount(0);
-});
-
-test('setup steps stay ticked when the page loads again', async ({ page }) => {
-  await page.goto('setup');
-  await page.getByRole('checkbox', { name: 'Get Tampermonkey' }).tap();
-  await expect(page.getByText('1 of 3 done')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('1 of 3 done')).toBeVisible();
-  expect(problems.get(page)).toEqual([]);
-});
-
-test('links change the page without loading it again', async ({ page }) => {
-  const [script] = scripts;
-  await page.goto('');
+  await expect(page.locator('h1')).toHaveText(
+    'Userscripts for Safari on iPhone',
+  );
   await page.evaluate(() => Object.assign(window, { loadedOnce: true }));
 
-  await page.getByRole('link', { name: `Look closer at ${script.name}` }).tap();
-  await expect(page).toHaveURL(
-    new RegExp(`/userscripts/script/${script.slug}$`),
-  );
-  await expect(page).toHaveTitle(`${script.name}, a userscript`);
-  await expect(page.locator('h1')).toHaveText(script.name);
-
-  const dock = page.getByRole('navigation', { name: 'Main' });
-  await dock.getByRole('link', { name: 'Set up' }).tap();
-  await expect(page.locator('h1')).toHaveText('Get Safari ready');
+  const selected = page.locator('tr a[aria-current]');
+  await expect(selected).toContainText(scripts[0].name);
+  await page
+    .getByRole('row', { name: last.name })
+    .getByRole('link')
+    .first()
+    .tap();
+  await expect(selected).toContainText(last.name);
+  await expect(page).toHaveURL(new RegExp(`/userscripts/script/${last.slug}$`));
+  await expect(page).toHaveTitle(`${last.name}, a userscript`);
+  await expect(page.locator('h1')).toHaveText(last.name);
 
   await page.goBack();
-  await expect(page.locator('h1')).toHaveText(script.name);
+  await expect(
+    page.getByRole('heading', { name: scripts[0].name }),
+  ).toBeVisible();
   expect(await page.evaluate(() => 'loadedOnce' in window)).toBe(true);
   expect(problems.get(page)).toEqual([]);
 });
 
-test('a script leads to its highlighted source', async ({ page }) => {
-  const [script] = scripts;
-  await page.goto(`script/${script.slug}`);
-  await page.getByRole('link', { name: /^Read all/ }).tap();
-  await expect(page).toHaveURL(new RegExp(`/source/${script.slug}$`));
+test('a link can be tried on a script', async ({ page }) => {
+  for (const script of scripts) {
+    await page.goto(`script/${script.slug}`);
+    const field = page.getByRole('textbox', { name: 'Try a link' });
+    for (const url of [
+      'https://greasyfork.org/en/scripts',
+      'https://www.google.com/search?q=cats',
+    ]) {
+      await field.fill(url.replace('https://', ''));
+      await expect(
+        page.getByText(
+          matchAddress(script, url)
+            ? 'Runs on this page'
+            : 'Doesn’t run on this page',
+        ),
+      ).toBeVisible();
+    }
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+    await field.fill('cats');
+    await expect(page.getByText('That isn’t a link yet.')).toBeVisible();
+  }
+});
+
+test('the source is highlighted and scrolls by itself', async ({ page }) => {
+  await page.goto('');
   const source = page.getByRole('region', { name: 'Source code' });
   await expect(source.locator('.line').first()).toHaveText('// ==UserScript==');
+  await expect(source.locator('.line')).toHaveCount(scripts[0].lines);
   await expectToFit(page);
 });
 
@@ -186,7 +155,7 @@ test('Install serves the script as it is in the repository', async ({
 }) => {
   const [script] = scripts;
   await page.goto(`script/${script.slug}`);
-  const install = page.getByRole('link', { name: /^Install/ });
+  const install = page.getByRole('link', { name: /^Install/ }).first();
   const response = await request.get((await install.getAttribute('href'))!);
   expect(response.headers()['content-type']).toContain('text/javascript');
   expect((await response.body()).byteLength).toBe(script.bytes);
@@ -196,7 +165,9 @@ test('unknown addresses get the not-found page', async ({ page }) => {
   const response = await page.goto('script/nothing-here');
   expect(response?.status()).toBe(404);
   await page.getByRole('link', { name: 'See the scripts' }).tap();
-  await expect(page.locator('h1')).toHaveText(/^Safari with scripts/);
+  await expect(page.locator('h1')).toHaveText(
+    'Userscripts for Safari on iPhone',
+  );
 });
 
 test('the Worker sends the bare domain and old links on', async ({

@@ -27,7 +27,7 @@ export default function prerender(config: UserConfig): Plugin {
         }
         const html = String(template.source);
         const font = Object.keys(bundle).find((file) =>
-          /geist-latin-wght-normal-[^/]+\.woff2$/.test(file),
+          /inter-latin-wght-normal-[^/]+\.woff2$/.test(file),
         );
 
         const server = await createServer({
