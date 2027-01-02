@@ -104,15 +104,20 @@ GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 | Update PRs         | `main`                        | Merges `main` into open pull requests and starts CI on them. Skips when `main` or the pull request only changed Markdown.                                    |
 | Claude Code Review | pull requests                 | Comments on real problems as `claude[bot]`, and says nothing when there are none. Skips drafts.                                                              |
 | Claude Code        | `@claude` mentions            | Works on the issue or pull request when a person asks, as `claude[bot]`.                                                                                     |
+| Auto-fix           | CI or a review finishes       | Has Claude fix failed checks, review comments and conflicts with `main`, and pushes to the pull request. Skips drafts.                                       |
 
 - **Labels** come from the title's first verb or conventional prefix ("Fix…",
   `feat:`), and from `.github/labeler.yml`. They are only ever added, so labels
   set by hand stay.
 - **Forks and Dependabot** get a read-only token, so CI reports formatting
   there instead of fixing it, and triage skips them.
+- **Auto-fix** only acts on Claude Code Review's comments, not on anyone else's:
+  mention `@claude` for those. It stops after three attempts in a row, leaves
+  forks, `.github/` and dependencies alone, and never merges. To retry, run it
+  from the Actions tab with the pull request's number.
 - **Commits that a workflow pushes** get no checks by themselves: GitHub holds
-  those runs until someone approves them. CI and Update PRs start CI on the
-  commits they push, so its results show without that.
+  those runs until someone approves them. CI, Update PRs and Auto-fix start CI
+  on the commits they push, so its results show without that.
 - **Dependabot** checks npm packages and actions weekly, with minor and patch
   updates grouped. TypeScript 6.1 and later waits for `typescript-eslint`.
 

@@ -102,12 +102,15 @@ apply to every change are in [AGENTS.md](AGENTS.md).
 4. Fork and Dependabot pull requests get a read-only token and no Actions
    secrets, so skip them in a job that writes.
 5. A commit pushed with the workflow's own token doesn't get its checks by
-   itself. Start `ci.yml` on the branch after pushing, as `push-fixes` and
-   Update PRs do. Don't use `[skip ci]` instead: squash merging copies commit
+   itself. Start `ci.yml` on the branch after pushing, as `push-fixes`,
+   Update PRs and Auto-fix do. Don't use `[skip ci]` instead: squash merging copies commit
    messages, so it would also skip the deploy from `main`.
 6. Claude Code Review doesn't run on a pull request that changes
    `claude-code-review.yml`, so check that change on the next one.
-7. Update the README's Workflows section.
+7. `auto-fix.yml` runs from `main`, so a change to it only takes effect once
+   merged. Keep its jobs apart: the one with the Claude token can't push or run
+   commands, and the one that can push runs nothing from the branch.
+8. Update the README's Workflows section.
 
 ## Open a pull request
 
