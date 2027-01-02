@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 
+import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { demo } from '@/demos';
@@ -35,7 +36,7 @@ export function ChangesCard({
             const { icon: Icon, color } = demo(script.slug);
             return (
               <TableRow key={script.slug + version + date}>
-                <TableCell className="w-px pr-0 font-mono text-xs text-primary">
+                <TableCell className="w-px pr-0">
                   <span className="flex items-center gap-1.5">
                     {scripts.length > 1 && (
                       <>
@@ -43,13 +44,15 @@ export function ChangesCard({
                         <span className="sr-only">{script.name}</span>
                       </>
                     )}
-                    {version}
+                    <Badge className="text-primary">{version}</Badge>
                   </span>
                 </TableCell>
-                <TableCell className="w-px pr-0 font-mono text-xs text-muted-foreground">
-                  <time dateTime={date}>
-                    {formatDate(date, changes[0].date)}
-                  </time>
+                <TableCell className="w-px pr-0">
+                  <Badge className="flex text-muted-foreground">
+                    <time dateTime={date}>
+                      {formatDate(date, changes[0].date)}
+                    </time>
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <a

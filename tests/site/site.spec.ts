@@ -86,6 +86,41 @@ for (const path of PAGES) {
   });
 }
 
+test('versions, sites, permissions and dates are in badges', async ({
+  page,
+}) => {
+  const values = [
+    ...new Set(scripts.flatMap((s) => [...s.matches, ...s.grants])),
+  ];
+  for (const path of PAGES) {
+    await page.goto(path);
+    const { badges, plain } = await page.evaluate((values) => {
+      const found = { badges: 0, plain: [] as string[] };
+      const texts = document.createTreeWalker(document.body, 4);
+      while (texts.nextNode()) {
+        const text = texts.currentNode.textContent!.trim();
+        const el = texts.currentNode.parentElement!;
+        if (
+          el.closest('script, .source-code') ||
+          !(
+            values.includes(text) ||
+            /^\d+(\.\d+)+$|^[A-Z][a-z]{2} \d+(, \d{4})?$|\bpermissions?$/.test(
+              text,
+            )
+          )
+        ) {
+          continue;
+        }
+        if (el.closest('[data-slot=badge]')) found.badges++;
+        else found.plain.push(text);
+      }
+      return found;
+    }, values);
+    expect(plain).toEqual([]);
+    expect(badges).toBeGreaterThan(0);
+  }
+});
+
 test('buttons, rows and headers stay compact', async ({ page }) => {
   for (const path of PAGES) {
     await page.goto(path);

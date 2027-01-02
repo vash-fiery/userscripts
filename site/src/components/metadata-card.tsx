@@ -1,5 +1,6 @@
 import type * as React from 'react';
 
+import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -25,36 +26,32 @@ export function MetadataCard({ script }: { script: Userscript }) {
             <Row
               key={pattern}
               name={pattern.startsWith('/') ? '@include' : '@match'}
-              className="text-sky"
             >
-              {pattern}
+              <Badge className="text-sky">{pattern}</Badge>
             </Row>
           ))}
           {allowed.length === 0 && (
-            <Row
-              name="@grant"
-              className="text-emerald"
-              note="Changes only the page"
-            >
-              none
+            <Row name="@grant" note="Changes only the page">
+              <Badge className="text-emerald">none</Badge>
             </Row>
           )}
           {allowed.flatMap(([what, grants]) =>
             grants.map((grant) => (
-              <Row
-                key={grant}
-                name="@grant"
-                className="text-violet"
-                note={what}
-              >
-                {grant}
+              <Row key={grant} name="@grant" note={what}>
+                <Badge className="text-violet">{grant}</Badge>
               </Row>
             )),
           )}
           {script.requires.map((url) => {
             const { file, version } = library(url);
             return (
-              <Row key={url} name="@require" note={version}>
+              <Row
+                key={url}
+                name="@require"
+                note={
+                  version && <Badge className="text-primary">{version}</Badge>
+                }
+              >
                 <a
                   href={url}
                   className="text-primary outline-none hover:underline focus-visible:underline"
@@ -74,12 +71,10 @@ export function MetadataCard({ script }: { script: Userscript }) {
 function Row({
   name,
   note,
-  className,
   children,
 }: {
   name: string;
-  note?: string;
-  className?: string;
+  note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -91,8 +86,11 @@ function Row({
         {name}
       </TableHead>
       <TableCell className="font-mono text-xs">
-        <span className={className}>{children}</span>
-        {note && <span className="ml-2.5 text-muted-foreground">{note}</span>}
+        {/* So that a badge sits in the middle of the row. */}
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <span className="flex text-foreground">{children}</span>
+          {note}
+        </div>
       </TableCell>
     </TableRow>
   );

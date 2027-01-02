@@ -55,7 +55,9 @@ CI runs each WebKit suite only when the change can affect it.
 - The site is dark only: small cards of shadcn/ui components (`radix-nova`
   style) in the VashFX Ember theme: take colors from the tokens in
   `site/src/index.css`, and don't add others. Text is 14px, headings and
-  fields included, code is 12px and badges are 11px: there are no other sizes. Everything is
+  fields included, code is 12px and badges are 11px: there are no other sizes. Versions,
+  site matches, permissions and dates are always in a `Badge`, wherever they
+  appear. Everything is
   compact on phones too: buttons are 24px high, rows 24px, card headers 32px and
   gaps 8px. Cards have no padding of their own: a `CardHeader` and the rows
   inside have it. Parts have a slight bevel: the `raised`, `raised-card` and
