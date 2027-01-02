@@ -85,10 +85,12 @@ One build serves two hosts, under the same `/userscripts/` path:
 Workers Builds runs `npm run build` and `npx cf deploy --prebuilt`, set in the
 Worker's **Settings → Build** in the Cloudflare dashboard, for every push to
 `main`. Other branches get a preview, linked in a comment on their pull request.
+Pushes that only change Markdown are skipped (**Build watch paths** there).
 
-Cloudflare serves the files without running the Worker, which only answers the rest: it sends the bare
-domain and old links on to `/userscripts/`, and unknown pages to the not-found
-page. To deploy by hand, run `pnpm exec cf auth login`, then `pnpm run deploy`.
+Cloudflare serves the files without running the Worker, which only answers the
+rest: it sends the bare domain and old links on to `/userscripts/`, and unknown
+pages to the not-found page. To deploy by hand, run `pnpm exec cf auth login`,
+then `pnpm run deploy`.
 
 GitHub Pages needs **Settings → Pages → Source** set to **GitHub Actions**.
 
